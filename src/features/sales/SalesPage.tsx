@@ -1,8 +1,97 @@
+import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/providers/AppProvider';
+import { BottomSheet } from '../../components/shared/BottomSheet';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { SyncStatusPill } from '../../components/shared/SyncStatusPill';
+import { salesRepo } from '../../db/repositories/sales.repo';
+import type { SaleRecord } from '../../db/schema';
+import {
+  formatDisplayDate,
+  formatTimeFromISO,
+  getTodayDate,
+  getYesterdayDate,
+  toLocalDateString,
+} from '../../utils/date';
+import { formatINR } from '../../utils/format';
+import { AddSaleSheet } from './AddSaleSheet';
+
+type DateFilter = 'all' | 'today' | 'yesterday' | 'week';
 
 export function SalesPage() {
-  const { syncState, pendingCount, triggerSync } = useApp();
+  const { shop, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isAddOpen, setIsAddOpen] = useState(() => searchParams.get('add') === '1');
+  const [editingSale, setEditingSale] = useState<SaleRecord | null>(null);
+  const [selectedSale, setSelectedSale] = useState<SaleRecord | null>(null);
+  const [saleToDelete, setSaleToDelete] = useState<SaleRecord | null>(null);
+  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+
+  const allSales =
+    useLiveQuery(async () => {
+      if (!shop) return [];
+      return salesRepo.listByShop(shop.shopCode);
+    }, [shop?.shopCode]) ?? [];
+
+  const today = getTodayDate();
+  const yesterday = getYesterdayDate();
+
+  const todaySales = useMemo(() => allSales.filter((s) => s.businessDate === today), [allSales, today]);
+  const todaySummary = useMemo(() => {
+    let total = 0;
+    let cash = 0;
+    let upi = 0;
+    let other = 0;
+    for (const s of todaySales) {
+      total += s.amount;
+      if (s.paymentMethod === 'Cash') cash += s.amount;
+      else if (s.paymentMethod === 'UPI') upi += s.amount;
+      else other += s.amount;
+    }
+    return { total, cash, upi, other, count: todaySales.length };
+  }, [todaySales]);
+
+  const filteredSales = useMemo(() => {
+    if (dateFilter === 'today') return allSales.filter((s) => s.businessDate === today);
+    if (dateFilter === 'yesterday') return allSales.filter((s) => s.businessDate === yesterday);
+    if (dateFilter === 'week') {
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - 6);
+      const startStr = toLocalDateString(weekStart);
+      return allSales.filter((s) => s.businessDate >= startStr && s.businessDate <= today);
+    }
+    return allSales;
+  }, [allSales, dateFilter, today, yesterday]);
+
+  const groupedByDate = useMemo(() => {
+    const map = new Map<string, { total: number; items: SaleRecord[] }>();
+    for (const s of filteredSales) {
+      const group = map.get(s.businessDate) ?? { total: 0, items: [] };
+      group.total += s.amount;
+      group.items.push(s);
+      map.set(s.businessDate, group);
+    }
+    return Array.from(map.entries());
+  }, [filteredSales]);
+
+  const closeAddSheet = () => {
+    setIsAddOpen(false);
+    setEditingSale(null);
+    if (searchParams.has('add')) {
+      searchParams.delete('add');
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!saleToDelete) return;
+    await salesRepo.softDelete(saleToDelete.id);
+    setSaleToDelete(null);
+    setSelectedSale(null);
+    showToast('Sale deleted.');
+    void triggerSync();
+  };
 
   return (
     <>
@@ -13,19 +102,209 @@ export function SalesPage() {
             <SyncStatusPill state={syncState} pendingCount={pendingCount} onClick={triggerSync} />
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setEditingSale(null);
+            setIsAddOpen(true);
+          }}
+          className="inline-flex items-center justify-center gap-xs min-h-[48px] px-lg rounded-md bg-sales text-on-sales font-label text-label-lg shrink-0 hover:opacity-95"
+        >
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            add
+          </span>
+          <span>Add Sale</span>
+        </button>
       </header>
 
-      <main className="px-lg flex flex-col gap-lg">
-        <div className="p-xl rounded-lg bg-surface-container-lowest border border-outline-variant text-center flex flex-col items-center gap-sm">
-          <span className="material-symbols-outlined text-[32px] text-sales" aria-hidden="true">
-            payments
-          </span>
-          <h2 className="font-title text-title-md text-on-surface">Quick-Add Sales</h2>
-          <p className="font-body text-body-md text-on-surface-variant">
-            Coming in Phase 2: 3-second Quick-Add Sale sheet, Today/Yesterday toggle, and history.
+      <main className="px-lg flex flex-col gap-xl">
+        <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
+          <div className="flex items-center justify-between">
+            <span className="font-label text-label-md text-on-surface-variant">
+              Today&apos;s Total Sales
+            </span>
+            <span className="font-label text-label-sm text-on-surface-variant">
+              {todaySummary.count} {todaySummary.count === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+          <p className="font-display text-display-sm text-sales tabular-nums">
+            {formatINR(todaySummary.total)}
           </p>
+          <div className="grid grid-cols-3 gap-sm pt-sm border-t border-outline-variant">
+            <div>
+              <p className="font-label text-label-sm text-on-surface-variant">UPI</p>
+              <p className="font-label text-label-lg text-on-surface tabular-nums">
+                {formatINR(todaySummary.upi)}
+              </p>
+            </div>
+            <div>
+              <p className="font-label text-label-sm text-on-surface-variant">Cash</p>
+              <p className="font-label text-label-lg text-on-surface tabular-nums">
+                {formatINR(todaySummary.cash)}
+              </p>
+            </div>
+            <div>
+              <p className="font-label text-label-sm text-on-surface-variant">Other</p>
+              <p className="font-label text-label-lg text-on-surface tabular-nums">
+                {formatINR(todaySummary.other)}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="flex items-center gap-sm overflow-x-auto pb-xs" role="group" aria-label="Filter sales by date">
+          {(
+            [
+              { id: 'all', label: 'All Dates' },
+              { id: 'today', label: 'Today' },
+              { id: 'yesterday', label: 'Yesterday' },
+              { id: 'week', label: 'Last 7 Days' },
+            ] as const
+          ).map((chip) => {
+            const active = dateFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDateFilter(chip.id)}
+                className={`min-h-[48px] px-lg rounded-full font-label text-label-md shrink-0 ${
+                  active
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
         </div>
+
+        {groupedByDate.length === 0 ? (
+          <section className="p-xl rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col items-center text-center gap-sm">
+            <div className="w-[48px] h-[48px] rounded-full bg-sales-container text-sales flex items-center justify-center">
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                payments
+              </span>
+            </div>
+            <h2 className="font-title text-title-md text-on-surface">No sales recorded</h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Tap &ldquo;Add Sale&rdquo; to record a sale in 3 seconds.
+            </p>
+          </section>
+        ) : (
+          groupedByDate.map(([dateStr, group]) => (
+            <section key={dateStr} className="flex flex-col gap-sm">
+              <div className="flex items-center justify-between px-xs">
+                <h2 className="font-title text-title-md text-on-surface">
+                  {formatDisplayDate(dateStr)}
+                </h2>
+                <span className="font-title text-title-md text-sales tabular-nums">
+                  {formatINR(group.total)}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-sm">
+                {group.items.map((sale) => (
+                  <button
+                    key={sale.id}
+                    type="button"
+                    onClick={() => setSelectedSale(sale)}
+                    className="w-full text-left p-md rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-md min-h-[64px] hover:bg-surface-container-low"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-title text-title-md text-on-surface truncate">
+                        {sale.note || `${sale.paymentMethod} Sale`}
+                      </p>
+                      <p className="font-label text-label-sm text-on-surface-variant">
+                        {sale.paymentMethod} · {formatTimeFromISO(sale.createdAt)}
+                      </p>
+                    </div>
+                    <p className="font-title text-title-md text-sales tabular-nums shrink-0">
+                      {formatINR(sale.amount)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))
+        )}
       </main>
+
+      <AddSaleSheet open={isAddOpen} onClose={closeAddSheet} editingSale={editingSale} />
+
+      <BottomSheet
+        open={Boolean(selectedSale)}
+        onClose={() => setSelectedSale(null)}
+        title="Sale Details"
+      >
+        {selectedSale && (
+          <div className="flex flex-col gap-lg">
+            <div className="p-lg rounded-lg bg-surface-container-low border border-outline-variant flex flex-col gap-xs">
+              <span className="font-label text-label-sm text-on-surface-variant">Amount</span>
+              <span className="font-display text-display-sm text-sales tabular-nums">
+                {formatINR(selectedSale.amount)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-md">
+              <div className="flex flex-col gap-xs">
+                <span className="font-label text-label-sm text-on-surface-variant">
+                  Payment Method
+                </span>
+                <span className="font-body text-body-lg text-on-surface">
+                  {selectedSale.paymentMethod}
+                </span>
+              </div>
+              <div className="flex flex-col gap-xs">
+                <span className="font-label text-label-sm text-on-surface-variant">Date &amp; Time</span>
+                <span className="font-body text-body-md text-on-surface">
+                  {formatDisplayDate(selectedSale.businessDate)}
+                </span>
+              </div>
+            </div>
+
+            {selectedSale.note && (
+              <div className="flex flex-col gap-xs">
+                <span className="font-label text-label-sm text-on-surface-variant">Note</span>
+                <span className="font-body text-body-md text-on-surface">{selectedSale.note}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-sm pt-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSale(selectedSale);
+                  setSelectedSale(null);
+                  setIsAddOpen(true);
+                }}
+                className="min-h-[48px] px-md rounded-md bg-primary text-on-primary font-label text-label-lg"
+              >
+                Edit Sale
+              </button>
+              <button
+                type="button"
+                onClick={() => setSaleToDelete(selectedSale)}
+                className="min-h-[48px] px-md rounded-md bg-error-container text-on-error-container font-label text-label-lg"
+              >
+                Delete Sale
+              </button>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+
+      <ConfirmDialog
+        open={Boolean(saleToDelete)}
+        title="Delete this sale?"
+        message="This sale will be removed from your sales records."
+        confirmLabel="Delete Sale"
+        destructive
+        onCancel={() => setSaleToDelete(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </>
   );
 }
