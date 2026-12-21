@@ -1,11 +1,32 @@
-import { useState } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/providers/AppProvider';
+import { BottomSheet } from '../../components/shared/BottomSheet';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { SyncStatusPill } from '../../components/shared/SyncStatusPill';
+import { shopRepo } from '../../db/repositories/shop.repo';
+import {
+  applyBackupRestore,
+  createBackupPayload,
+  downloadBackupFile,
+  parseAndValidateBackup,
+  shareBackupFile,
+  type ShopLensBackup,
+} from '../../services/backup.service';
 
 export function SettingsPage() {
   const { shop, syncState, pendingCount, triggerSync, showToast } = useApp();
   const [copied, setCopied] = useState(false);
+
+  // Edit shop details state
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editShopName, setEditShopName] = useState('');
+  const [editOwnerName, setEditOwnerName] = useState('');
+  const [isSavingShop, setIsSavingShop] = useState(false);
+
+  // Backup restore state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<ShopLensBackup | null>(null);
 
   if (!shop) return null;
 
@@ -25,6 +46,84 @@ export function SettingsPage() {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
+  const openEditShop = () => {
+    setEditShopName(shop.shopName);
+    setEditOwnerName(shop.ownerName ?? '');
+    setIsEditOpen(true);
+  };
+
+  const handleSaveShop = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = editShopName.trim();
+    if (!trimmed) return;
+    setIsSavingShop(true);
+    try {
+      await shopRepo.updateDetails(shop.id, {
+        shopName: trimmed,
+        ownerName: editOwnerName.trim() || undefined,
+      });
+      setIsEditOpen(false);
+      showToast('Shop details updated.');
+      void triggerSync();
+    } catch {
+      showToast('Could not update shop details.', 'error');
+    } finally {
+      setIsSavingShop(false);
+    }
+  };
+
+  const handleExportJson = async () => {
+    try {
+      const backup = await createBackupPayload(shop);
+      downloadBackupFile(backup);
+      showToast('Backup file downloaded.');
+    } catch {
+      showToast('Could not export backup.', 'error');
+    }
+  };
+
+  const handleShareBackup = async () => {
+    try {
+      const backup = await createBackupPayload(shop);
+      const shared = await shareBackupFile(backup);
+      if (!shared) {
+        downloadBackupFile(backup);
+        showToast('Backup downloaded (share not supported on this browser).', 'info');
+      }
+    } catch {
+      showToast('Could not share backup.', 'error');
+    }
+  };
+
+  const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const validated = parseAndValidateBackup(text);
+      setPendingRestore(validated);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Invalid backup file selected.',
+        'error',
+      );
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore) return;
+    try {
+      await applyBackupRestore(pendingRestore);
+      setPendingRestore(null);
+      showToast('Backup restored successfully.');
+      void triggerSync();
+    } catch {
+      showToast('Failed to restore backup.', 'error');
+    }
+  };
+
   return (
     <div className="min-h-screen w-full max-w-[430px] mx-auto px-lg py-lg flex flex-col gap-xl bg-background">
       <header className="flex items-center gap-sm">
@@ -40,20 +139,31 @@ export function SettingsPage() {
         <h1 className="font-headline text-headline-lg text-on-surface">Settings</h1>
       </header>
 
+      {/* 1. Shop Details */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-        <h2 className="font-title text-title-md text-on-surface">Shop Details</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-title text-title-md text-on-surface">Shop Details</h2>
+          <button
+            type="button"
+            onClick={openEditShop}
+            className="min-h-[40px] px-md rounded-md text-primary font-label text-label-lg hover:bg-primary-container/30"
+          >
+            Edit
+          </button>
+        </div>
         <div className="flex flex-col gap-xs">
           <span className="font-label text-label-sm text-on-surface-variant">Shop Name</span>
           <span className="font-body text-body-lg text-on-surface">{shop.shopName}</span>
         </div>
-        {shop.ownerName && (
-          <div className="flex flex-col gap-xs">
-            <span className="font-label text-label-sm text-on-surface-variant">Owner Name</span>
-            <span className="font-body text-body-lg text-on-surface">{shop.ownerName}</span>
-          </div>
-        )}
+        <div className="flex flex-col gap-xs">
+          <span className="font-label text-label-sm text-on-surface-variant">Owner Name</span>
+          <span className="font-body text-body-lg text-on-surface">
+            {shop.ownerName || 'Not set'}
+          </span>
+        </div>
       </section>
 
+      {/* 2. Shop Code */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
         <div>
           <h2 className="font-title text-title-md text-on-surface">Shop Code</h2>
@@ -88,6 +198,7 @@ export function SettingsPage() {
         </div>
       </section>
 
+      {/* 3. Cloud Sync */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
         <div className="flex items-center justify-between">
           <h2 className="font-title text-title-md text-on-surface">Cloud Sync</h2>
@@ -110,6 +221,64 @@ export function SettingsPage() {
         </button>
       </section>
 
+      {/* 4. Backup & Restore */}
+      <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
+        <div>
+          <h2 className="font-title text-title-md text-on-surface">Backup &amp; Restore</h2>
+          <p className="font-body text-body-md text-on-surface-variant">
+            Clearing browser data can erase local records. Export a backup anytime for extra safety.
+          </p>
+        </div>
+        <div className="flex flex-col gap-sm">
+          <button
+            type="button"
+            onClick={() => void handleShareBackup()}
+            className="w-full min-h-[48px] px-lg rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg flex items-center justify-between hover:bg-surface-container-low"
+          >
+            <span>Share Backup (WhatsApp / Drive)</span>
+            <span className="material-symbols-outlined text-[20px] text-sales" aria-hidden="true">
+              share
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportJson()}
+            className="w-full min-h-[48px] px-lg rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg flex items-center justify-between hover:bg-surface-container-low"
+          >
+            <span>Export Backup (JSON)</span>
+            <span
+              className="material-symbols-outlined text-[20px] text-on-surface-variant"
+              aria-hidden="true"
+            >
+              download
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full min-h-[48px] px-lg rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg flex items-center justify-between hover:bg-surface-container-low"
+          >
+            <span>Restore from Backup File</span>
+            <span
+              className="material-symbols-outlined text-[20px] text-on-surface-variant"
+              aria-hidden="true"
+            >
+              upload_file
+            </span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={handleFileSelected}
+          />
+        </div>
+      </section>
+
+      {/* 5. App Information */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-sm mb-lg">
         <h2 className="font-title text-title-md text-on-surface">App Information</h2>
         <div className="flex items-center justify-between py-xs">
@@ -121,6 +290,51 @@ export function SettingsPage() {
           <span className="font-label text-label-md text-primary">Stored locally first</span>
         </div>
       </section>
+
+      <BottomSheet
+        open={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        title="Edit Shop Details"
+      >
+        <form className="flex flex-col gap-lg" onSubmit={handleSaveShop}>
+          <label className="flex flex-col gap-xs w-full">
+            <span className="font-label text-label-md text-on-surface">Shop Name *</span>
+            <input
+              type="text"
+              value={editShopName}
+              onChange={(e) => setEditShopName(e.target.value)}
+              required
+              className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface focus:border-primary focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-xs w-full">
+            <span className="font-label text-label-md text-on-surface">Owner Name (Optional)</span>
+            <input
+              type="text"
+              value={editOwnerName}
+              onChange={(e) => setEditOwnerName(e.target.value)}
+              className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface focus:border-primary focus:outline-none"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={isSavingShop}
+            className="w-full min-h-[52px] px-xl rounded-md bg-primary text-on-primary font-label text-label-lg"
+          >
+            {isSavingShop ? 'Saving...' : 'Save Changes'}
+          </button>
+        </form>
+      </BottomSheet>
+
+      <ConfirmDialog
+        open={Boolean(pendingRestore)}
+        title="Restore backup?"
+        message="Restoring a backup may replace the information currently saved on this phone. Make sure you have exported your current data before continuing."
+        confirmLabel="Continue Restore"
+        destructive
+        onCancel={() => setPendingRestore(null)}
+        onConfirm={handleConfirmRestore}
+      />
     </div>
   );
 }
