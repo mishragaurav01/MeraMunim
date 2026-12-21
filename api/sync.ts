@@ -1,4 +1,4 @@
-import { getSql, jsonResponse, verifyShopCredentials } from '../_lib/db';
+import { getSql, jsonResponse, verifyShopCredentials } from './_lib/db';
 
 interface SyncSalePayload {
   id: string;
