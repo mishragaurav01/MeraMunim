@@ -1,4 +1,4 @@
-import { getSql, jsonResponse } from '../_lib/db';
+import { getSql, jsonResponse } from '../_lib/db.js';
 
 interface CreateShopBody {
   id: string;
