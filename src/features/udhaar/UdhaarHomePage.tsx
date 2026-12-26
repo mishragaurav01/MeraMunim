@@ -65,7 +65,7 @@ export function UdhaarHomePage() {
         </button>
       </header>
 
-      <main className="px-lg flex flex-col gap-lg pb-3xl">
+      <main className="px-lg flex flex-col gap-lg pb-[100px]">
         {/* Total To Collect Hero Card */}
         <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
@@ -88,21 +88,13 @@ export function UdhaarHomePage() {
 
         {/* Search Customer */}
         {customers.length > 0 && (
-          <div className="relative flex items-center">
-            <span
-              className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-lg pointer-events-none"
-              aria-hidden="true"
-            >
-              search
-            </span>
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t.searchCustomer}
-              className="w-full min-h-[48px] pl-3xl pr-lg py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
-            />
-          </div>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.searchCustomer}
+            className="w-full min-h-[48px] px-lg py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+          />
         )}
 
         {/* Customer List */}
