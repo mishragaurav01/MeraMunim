@@ -162,7 +162,9 @@ export function QuickUdhaarSheet({
 
     const amount = parseRupeeInput(amountDisplay);
     if (!amountDisplay.trim() || amount <= 0) {
-      setError('कृपया सही रकम डालें / Please enter a valid amount.');
+      const msg = 'कृपया सही रकम डालें / Please enter a valid amount.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
 
@@ -182,7 +184,9 @@ export function QuickUdhaarSheet({
         if (!targetCustomerId) {
           const trimmedName = customerName.trim();
           if (!trimmedName) {
-            setError('कृपया ग्राहक का नाम लिखें / Please enter customer name.');
+            const msg = 'कृपया ग्राहक का नाम लिखें / Please enter customer name.';
+            setError(msg);
+            showToast(msg, 'error');
             setIsSaving(false);
             return;
           }

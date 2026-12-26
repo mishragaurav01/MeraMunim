@@ -29,6 +29,14 @@ class ShopLensDB extends Dexie {
       udhaarEntries:
         'id, shopCode, customerId, entryDate, syncStatus, updatedAt, [shopCode+customerId]',
     });
+
+    // Prevent IndexedDB version upgrades from deadlocking if another tab/SW holds an older version open
+    this.on('versionchange', () => {
+      this.close();
+      if (typeof window !== 'undefined') {
+        window.location.reload();
+      }
+    });
   }
 }
 

@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
 import { shopRepo } from '../../db/repositories/shop.repo';
@@ -62,6 +70,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [isSyncing, setIsSyncing] = useState(false);
+  const syncingRef = useRef(false);
   const [hasSyncError, setHasSyncError] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -80,7 +89,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const triggerSync = useCallback(async () => {
-    if (!shopRow || !navigator.onLine || isSyncing) return;
+    if (!shopRow || !navigator.onLine || syncingRef.current) return;
+    syncingRef.current = true;
     setIsSyncing(true);
     setHasSyncError(false);
     try {
@@ -88,9 +98,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       setHasSyncError(true);
     } finally {
+      syncingRef.current = false;
       setIsSyncing(false);
     }
-  }, [shopRow, isSyncing]);
+  }, [shopRow]);
 
   useEffect(() => {
     const handleOnline = () => {
