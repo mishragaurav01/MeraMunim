@@ -102,8 +102,8 @@ export function QuickUdhaarSheet({
   const matchingCustomers = useMemo(() => {
     if (selectedCustomerId || preselectedCustomer || editingEntry) return [];
     const q = customerName.trim().toLowerCase();
-    if (!q) return customers.slice(0, 5);
-    return customers.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 5);
+    if (!q) return customers.slice(0, 4);
+    return customers.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 4);
   }, [customers, customerName, selectedCustomerId, preselectedCustomer, editingEntry]);
 
   const selectedCustomerObj = useMemo(() => {
@@ -223,6 +223,56 @@ export function QuickUdhaarSheet({
 
   const showTwoDirectButtons = !preselectedCustomer && !editingEntry;
 
+  const voiceHeaderButton =
+    supportsVoice && !editingEntry ? (
+      <button
+        type="button"
+        onClick={handleVoiceInput}
+        className={`min-h-[38px] px-md rounded-full font-label text-label-sm inline-flex items-center gap-xs border transition-colors duration-state-change ${
+          isListening
+            ? 'bg-primary text-on-primary border-primary animate-pulse'
+            : 'bg-primary-container/60 text-on-primary-container border-primary/20'
+        }`}
+      >
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          mic
+        </span>
+        <span>{isListening ? '...' : t.speakBtn}</span>
+      </button>
+    ) : undefined;
+
+  const pinnedFooter = showTwoDirectButtons ? (
+    <div className="grid grid-cols-2 gap-sm">
+      <button
+        type="button"
+        disabled={isSaving}
+        onClick={() => void saveWithType('gave')}
+        className="min-h-[48px] px-md rounded-md bg-expense text-on-expense font-label text-label-lg hover:opacity-95 disabled:opacity-60"
+      >
+        {isSaving ? t.saving : t.gaveUdhaar}
+      </button>
+      <button
+        type="button"
+        disabled={isSaving}
+        onClick={() => void saveWithType('got')}
+        className="min-h-[48px] px-md rounded-md bg-sales text-on-sales font-label text-label-lg hover:opacity-95 disabled:opacity-60"
+      >
+        {isSaving ? t.saving : t.gotPayment}
+      </button>
+    </div>
+  ) : (
+    <button
+      type="button"
+      disabled={isSaving}
+      onClick={() => void saveWithType(entryType)}
+      className={`w-full inline-flex items-center justify-center min-h-[48px] px-xl rounded-md font-label text-label-lg hover:opacity-95 disabled:opacity-60 ${
+        entryType === 'gave' ? 'bg-expense text-on-expense' : 'bg-sales text-on-sales'
+      }`}
+    >
+      {isSaving ? t.saving : t.save}
+    </button>
+  );
+
   return (
     <BottomSheet
       open={open}
@@ -234,42 +284,23 @@ export function QuickUdhaarSheet({
             ? selectedCustomerObj.name
             : t.addUdhaarBtn
       }
+      headerAction={voiceHeaderButton}
+      footer={pinnedFooter}
     >
       <form
-        className="flex flex-col gap-lg"
+        className="flex flex-col gap-md"
         onSubmit={(e) => {
           e.preventDefault();
           void saveWithType(entryType);
         }}
       >
-        {/* 1-Tap Hindi Voice Button */}
-        {supportsVoice && !editingEntry && (
-          <button
-            type="button"
-            onClick={handleVoiceInput}
-            className={`w-full min-h-[48px] px-md rounded-md font-label text-label-lg inline-flex items-center justify-center gap-sm border transition-colors duration-state-change ${
-              isListening
-                ? 'bg-primary text-on-primary border-primary animate-pulse'
-                : 'bg-primary-container/50 text-on-primary-container border-primary/20 hover:bg-primary-container'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              mic
-            </span>
-            <span>{isListening ? t.listening : t.speakBtn}</span>
-          </button>
-        )}
-
         {/* Field 1: Customer Name (only when not preselected) */}
         {!preselectedCustomer && !editingEntry && (
-          <div className="flex flex-col gap-sm">
+          <div className="flex flex-col gap-xs">
             {selectedCustomerObj ? (
-              <div className="p-md rounded-md bg-primary-container text-on-primary-container flex items-center justify-between">
-                <div>
-                  <p className="font-title text-title-md">{selectedCustomerObj.name}</p>
-                  {selectedCustomerObj.phone && (
-                    <p className="font-label text-label-sm">{selectedCustomerObj.phone}</p>
-                  )}
+              <div className="px-md py-sm rounded-md bg-primary-container text-on-primary-container flex items-center justify-between">
+                <div className="min-w-0">
+                  <p className="font-title text-title-md truncate">{selectedCustomerObj.name}</p>
                 </div>
                 <button
                   type="button"
@@ -277,34 +308,30 @@ export function QuickUdhaarSheet({
                     setSelectedCustomerId(null);
                     setCustomerName('');
                   }}
-                  className="min-h-[40px] px-md rounded-md bg-surface-container-lowest text-primary font-label text-label-md"
+                  className="min-h-[36px] px-sm rounded-md bg-surface-container-lowest text-primary font-label text-label-sm"
                 >
                   {t.edit}
                 </button>
               </div>
             ) : (
               <>
-                <label className="flex flex-col gap-xs w-full">
-                  <span className="font-label text-label-md text-on-surface">
-                    {t.customerNameLabel}
-                  </span>
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder={t.customerNamePlaceholder}
-                    className="w-full min-h-[52px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                  />
-                </label>
+                <input
+                  type="text"
+                  aria-label={t.customerNameLabel}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={t.customerNamePlaceholder}
+                  className="w-full min-h-[46px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                />
 
                 {matchingCustomers.length > 0 && (
-                  <div className="flex flex-wrap gap-sm">
+                  <div className="flex items-center gap-xs overflow-x-auto pb-xs">
                     {matchingCustomers.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => setSelectedCustomerId(c.id)}
-                        className="min-h-[40px] px-md rounded-full bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-md hover:bg-primary-container"
+                        className="min-h-[34px] px-md rounded-full bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-sm shrink-0 hover:bg-primary-container"
                       >
                         {c.name}
                       </button>
@@ -316,28 +343,26 @@ export function QuickUdhaarSheet({
           </div>
         )}
 
-        {/* Field 2: Large Amount Input + Quick Amount Chips */}
-        <div className="flex flex-col gap-sm">
-          <label className="flex flex-col gap-xs w-full">
-            <span className="font-label text-label-md text-on-surface">{t.amount}</span>
-            <div className="relative flex items-center">
-              <span
-                aria-hidden="true"
-                className="absolute left-lg font-headline text-display-sm text-on-surface-variant select-none"
-              >
-                ₹
-              </span>
-              <input
-                type="tel"
-                inputMode="numeric"
-                autoFocus={Boolean(preselectedCustomer || editingEntry)}
-                value={amountDisplay}
-                onChange={(e) => setAmountDisplay(formatRupeeInput(e.target.value))}
-                placeholder="0"
-                className="w-full min-h-[64px] pl-3xl pr-lg py-md rounded-md bg-surface-container-low border-2 border-primary font-display text-display-lg text-on-surface tabular-nums placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none"
-              />
-            </div>
-          </label>
+        {/* Field 2: Compact Amount Input + Quick Amount Chips */}
+        <div className="flex flex-col gap-xs">
+          <div className="relative flex items-center">
+            <span
+              aria-hidden="true"
+              className="absolute left-md font-headline text-headline-md text-on-surface-variant select-none"
+            >
+              ₹
+            </span>
+            <input
+              type="tel"
+              inputMode="numeric"
+              aria-label={t.amount}
+              autoFocus={Boolean(preselectedCustomer || editingEntry)}
+              value={amountDisplay}
+              onChange={(e) => setAmountDisplay(formatRupeeInput(e.target.value))}
+              placeholder="0"
+              className="w-full min-h-[52px] pl-2xl pr-md py-sm rounded-md bg-surface-container-low border-2 border-primary font-display text-display-sm text-on-surface tabular-nums placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
 
           <div className="grid grid-cols-4 gap-xs">
             {QUICK_AMOUNTS.map((amt) => (
@@ -345,7 +370,7 @@ export function QuickUdhaarSheet({
                 key={amt}
                 type="button"
                 onClick={() => setAmountDisplay(formatRupeeInput(String(amt)))}
-                className="min-h-[40px] rounded-md bg-surface-container-lowest border border-outline-variant font-label text-label-md text-on-surface tabular-nums hover:bg-surface-container-low"
+                className="min-h-[36px] rounded-md bg-surface-container-lowest border border-outline-variant font-label text-label-sm text-on-surface tabular-nums hover:bg-surface-container-low"
               >
                 ₹{amt.toLocaleString('en-IN')}
               </button>
@@ -357,16 +382,16 @@ export function QuickUdhaarSheet({
         <button
           type="button"
           onClick={() => setShowExtras((v) => !v)}
-          className="self-start font-label text-label-md text-primary py-xs"
+          className="self-start font-label text-label-sm text-primary py-xs"
         >
           {showExtras ? t.hideOptions : t.moreOptions}
         </button>
 
         {showExtras && (
-          <div className="flex flex-col gap-md p-md rounded-md bg-surface-container-low border border-outline-variant">
+          <div className="flex flex-col gap-sm p-md rounded-md bg-surface-container-low border border-outline-variant">
             {!preselectedCustomer && !editingEntry && !selectedCustomerObj && (
               <label className="flex flex-col gap-xs w-full">
-                <span className="font-label text-label-md text-on-surface">
+                <span className="font-label text-label-sm text-on-surface">
                   {t.customerPhoneLabel}
                 </span>
                 <input
@@ -378,13 +403,13 @@ export function QuickUdhaarSheet({
                     setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
                   }
                   placeholder={t.customerPhonePlaceholder}
-                  className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
               </label>
             )}
 
-            <div className="flex flex-col gap-sm">
-              <div className="grid grid-cols-3 gap-sm">
+            <div className="flex flex-col gap-xs">
+              <div className="grid grid-cols-3 gap-xs">
                 <button
                   type="button"
                   aria-pressed={entryDate === today && !showDatePicker}
@@ -392,7 +417,7 @@ export function QuickUdhaarSheet({
                     setEntryDate(today);
                     setShowDatePicker(false);
                   }}
-                  className={`min-h-[44px] px-sm rounded-md font-label text-label-md ${
+                  className={`min-h-[40px] px-xs rounded-md font-label text-label-sm ${
                     entryDate === today && !showDatePicker
                       ? 'bg-primary-container text-on-primary-container'
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
@@ -407,7 +432,7 @@ export function QuickUdhaarSheet({
                     setEntryDate(yesterday);
                     setShowDatePicker(false);
                   }}
-                  className={`min-h-[44px] px-sm rounded-md font-label text-label-md ${
+                  className={`min-h-[40px] px-xs rounded-md font-label text-label-sm ${
                     entryDate === yesterday && !showDatePicker
                       ? 'bg-primary-container text-on-primary-container'
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
@@ -419,7 +444,7 @@ export function QuickUdhaarSheet({
                   type="button"
                   aria-pressed={showDatePicker}
                   onClick={() => setShowDatePicker(true)}
-                  className={`min-h-[44px] px-sm rounded-md font-label text-label-md ${
+                  className={`min-h-[40px] px-xs rounded-md font-label text-label-sm ${
                     showDatePicker
                       ? 'bg-primary-container text-on-primary-container'
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
@@ -437,19 +462,19 @@ export function QuickUdhaarSheet({
                   onChange={(e) => {
                     if (e.target.value) setEntryDate(e.target.value);
                   }}
-                  className="w-full min-h-[48px] px-lg py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:outline-none"
+                  className="w-full min-h-[44px] px-md py-xs rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:outline-none"
                 />
               )}
             </div>
 
             <label className="flex flex-col gap-xs w-full">
-              <span className="font-label text-label-md text-on-surface">{t.note}</span>
+              <span className="font-label text-label-sm text-on-surface">{t.note}</span>
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={t.notePlaceholder}
-                className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
             </label>
           </div>
@@ -458,41 +483,10 @@ export function QuickUdhaarSheet({
         {error && (
           <div
             role="alert"
-            className="p-md rounded-md bg-error-container text-on-error-container font-label text-label-md"
+            className="p-sm rounded-md bg-error-container text-on-error-container font-label text-label-sm"
           >
             {error}
           </div>
-        )}
-
-        {showTwoDirectButtons ? (
-          <div className="grid grid-cols-2 gap-sm">
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => void saveWithType('gave')}
-              className="min-h-[54px] px-md rounded-md bg-expense text-on-expense font-label text-label-lg hover:opacity-95 disabled:opacity-60"
-            >
-              {isSaving ? t.saving : t.gaveUdhaar}
-            </button>
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => void saveWithType('got')}
-              className="min-h-[54px] px-md rounded-md bg-sales text-on-sales font-label text-label-lg hover:opacity-95 disabled:opacity-60"
-            >
-              {isSaving ? t.saving : t.gotPayment}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="submit"
-            disabled={isSaving}
-            className={`w-full inline-flex items-center justify-center min-h-[52px] px-xl py-md rounded-md font-label text-label-lg hover:opacity-95 disabled:opacity-60 ${
-              entryType === 'gave' ? 'bg-expense text-on-expense' : 'bg-sales text-on-sales'
-            }`}
-          >
-            {isSaving ? t.saving : t.save}
-          </button>
         )}
       </form>
     </BottomSheet>
