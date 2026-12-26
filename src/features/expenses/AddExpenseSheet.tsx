@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useApp } from '../../app/providers/AppProvider';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { BottomSheet } from '../../components/shared/BottomSheet';
 import { expenseRepo } from '../../db/repositories/expense.repo';
 import {
@@ -9,6 +9,7 @@ import {
   type ExpenseRecord,
   type PaymentMethod,
 } from '../../db/schema';
+import { getCategoryLabel, getPaymentLabel } from '../../i18n/translations';
 import { getTodayDate, getYesterdayDate } from '../../utils/date';
 import { formatRupeeInput, parseRupeeInput } from '../../utils/format';
 
@@ -19,7 +20,8 @@ interface AddExpenseSheetProps {
 }
 
 export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseSheetProps) {
-  const { shop, showToast, triggerSync } = useApp();
+  const { shop, language, showToast, triggerSync } = useApp();
+  const t = useT();
   const today = getTodayDate();
   const yesterday = getYesterdayDate();
 
@@ -63,13 +65,13 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
     setError('');
 
     if (!title.trim()) {
-      setError('Please enter an expense title.');
+      setError('कृपया खर्चे का नाम लिखें / Please enter an expense title.');
       return;
     }
 
     const amount = parseRupeeInput(amountDisplay);
     if (amountDisplay.trim() === '' || amount < 0) {
-      setError('Please enter a valid amount in whole rupees.');
+      setError('कृपया सही रकम डालें / Please enter a valid amount.');
       return;
     }
 
@@ -84,7 +86,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
           expenseDate,
           description,
         });
-        showToast('Expense updated successfully.');
+        showToast(t.expenseUpdated);
       } else {
         await expenseRepo.create({
           shopCode: shop.shopCode,
@@ -95,12 +97,12 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
           expenseDate,
           description,
         });
-        showToast('Expense added successfully.');
+        showToast(t.expenseSaved);
       }
       onClose();
       void triggerSync();
     } catch {
-      setError('Could not save expense. Please try again.');
+      setError('सेव नहीं हो सका / Could not save expense.');
     } finally {
       setIsSaving(false);
     }
@@ -110,24 +112,24 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
     <BottomSheet
       open={open}
       onClose={onClose}
-      title={editingExpense ? 'Edit Expense' : 'Add Expense'}
-      subtitle="Record shop spending"
+      title={editingExpense ? t.editExpense : t.addExpense}
+      subtitle={t.expenseSubtitle}
     >
       <form className="flex flex-col gap-lg" onSubmit={handleSubmit}>
         <label className="flex flex-col gap-xs w-full">
-          <span className="font-label text-label-md text-on-surface">Expense Title *</span>
+          <span className="font-label text-label-md text-on-surface">{t.expenseTitleLabel}</span>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g., Shop rent, Electricity bill"
+            placeholder={t.expenseTitlePlaceholder}
             required
             className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </label>
 
         <label className="flex flex-col gap-xs w-full">
-          <span className="font-label text-label-md text-on-surface">Amount *</span>
+          <span className="font-label text-label-md text-on-surface">{t.amount} *</span>
           <div className="relative flex items-center">
             <span
               aria-hidden="true"
@@ -147,7 +149,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
         </label>
 
         <div className="flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-surface">Category</span>
+          <span className="font-label text-label-md text-on-surface">{t.categoryLabel}</span>
           <div className="flex flex-wrap gap-sm">
             {EXPENSE_CATEGORIES.map((cat) => {
               const selected = category === cat;
@@ -163,7 +165,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
                   }`}
                 >
-                  {cat}
+                  {getCategoryLabel(cat, language)}
                 </button>
               );
             })}
@@ -171,7 +173,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
         </div>
 
         <div className="flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-surface">Payment Method</span>
+          <span className="font-label text-label-md text-on-surface">{t.paymentMethod}</span>
           <div className="grid grid-cols-3 gap-sm">
             {PAYMENT_METHODS.map((method) => {
               const selected = paymentMethod === method;
@@ -187,7 +189,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
                   }`}
                 >
-                  {method}
+                  {getPaymentLabel(method, language)}
                 </button>
               );
             })}
@@ -195,7 +197,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
         </div>
 
         <div className="flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-surface">Date</span>
+          <span className="font-label text-label-md text-on-surface">{t.dateLabel}</span>
           <div className="grid grid-cols-3 gap-sm">
             <button
               type="button"
@@ -210,7 +212,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
                   : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
               }`}
             >
-              Today
+              {t.today}
             </button>
             <button
               type="button"
@@ -225,7 +227,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
                   : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
               }`}
             >
-              Yesterday
+              {t.yesterday}
             </button>
             <button
               type="button"
@@ -240,7 +242,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 calendar_today
               </span>
-              <span>Pick Date</span>
+              <span>{t.pickDate}</span>
             </button>
           </div>
 
@@ -258,12 +260,12 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
         </div>
 
         <label className="flex flex-col gap-xs w-full">
-          <span className="font-label text-label-md text-on-surface">Description (Optional)</span>
+          <span className="font-label text-label-md text-on-surface">{t.descriptionLabel}</span>
           <input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add any extra details"
+            placeholder={t.descriptionPlaceholder}
             className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </label>
@@ -282,7 +284,7 @@ export function AddExpenseSheet({ open, onClose, editingExpense }: AddExpenseShe
           disabled={isSaving}
           className="w-full inline-flex items-center justify-center min-h-[52px] px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:opacity-95 disabled:opacity-60"
         >
-          {isSaving ? 'Saving...' : editingExpense ? 'Update Expense' : 'Save Expense'}
+          {isSaving ? t.saving : t.save}
         </button>
       </form>
     </BottomSheet>

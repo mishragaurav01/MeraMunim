@@ -22,7 +22,7 @@ export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) 
   };
 
   const handleWhatsAppShare = () => {
-    const text = `ShopLens Shop Code (${shop.shopName}): ${shop.shopCode}`;
+    const text = `MeraMunim Shop Code (${shop.shopName}): ${shop.shopCode}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 

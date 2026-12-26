@@ -19,13 +19,11 @@ export function SettingsPage() {
   const t = useT();
   const [copied, setCopied] = useState(false);
 
-  // Edit shop details state
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editShopName, setEditShopName] = useState('');
   const [editOwnerName, setEditOwnerName] = useState('');
   const [isSavingShop, setIsSavingShop] = useState(false);
 
-  // Backup restore state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingRestore, setPendingRestore] = useState<ShopLensBackup | null>(null);
 
@@ -35,15 +33,15 @@ export function SettingsPage() {
     try {
       await navigator.clipboard.writeText(shop.shopCode);
       setCopied(true);
-      showToast('Shop Code copied.');
+      showToast(t.copiedCode);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      showToast('Could not copy Shop Code.', 'error');
+      showToast('Copy failed.', 'error');
     }
   };
 
   const handleWhatsAppShare = () => {
-    const text = `ShopLens Shop Code for ${shop.shopName}: ${shop.shopCode}\nKeep this safe with your 4-digit PIN to restore your shop on any phone.`;
+    const text = `MeraMunim Shop Code (${shop.shopName}): ${shop.shopCode}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -64,10 +62,10 @@ export function SettingsPage() {
         ownerName: editOwnerName.trim() || undefined,
       });
       setIsEditOpen(false);
-      showToast('Shop details updated.');
+      showToast(t.shopUpdatedToast);
       void triggerSync();
     } catch {
-      showToast('Could not update shop details.', 'error');
+      showToast('Error updating shop.', 'error');
     } finally {
       setIsSavingShop(false);
     }
@@ -77,9 +75,9 @@ export function SettingsPage() {
     try {
       const backup = await createBackupPayload(shop);
       downloadBackupFile(backup);
-      showToast('Backup file downloaded.');
+      showToast(t.backupDownloadedToast);
     } catch {
-      showToast('Could not export backup.', 'error');
+      showToast('Export failed.', 'error');
     }
   };
 
@@ -89,10 +87,10 @@ export function SettingsPage() {
       const shared = await shareBackupFile(backup);
       if (!shared) {
         downloadBackupFile(backup);
-        showToast('Backup downloaded (share not supported on this browser).', 'info');
+        showToast(t.backupDownloadedToast, 'info');
       }
     } catch {
-      showToast('Could not share backup.', 'error');
+      showToast('Share failed.', 'error');
     }
   };
 
@@ -106,10 +104,7 @@ export function SettingsPage() {
       const validated = parseAndValidateBackup(text);
       setPendingRestore(validated);
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Invalid backup file selected.',
-        'error',
-      );
+      showToast(err instanceof Error ? err.message : 'Invalid backup file.', 'error');
     }
   };
 
@@ -118,10 +113,10 @@ export function SettingsPage() {
     try {
       await applyBackupRestore(pendingRestore);
       setPendingRestore(null);
-      showToast('Backup restored successfully.');
+      showToast(t.backupRestoredToast);
       void triggerSync();
     } catch {
-      showToast('Failed to restore backup.', 'error');
+      showToast('Restore failed.', 'error');
     }
   };
 
@@ -177,23 +172,27 @@ export function SettingsPage() {
       {/* 1. Shop Details */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
         <div className="flex items-center justify-between">
-          <h2 className="font-title text-title-md text-on-surface">Shop Details</h2>
+          <h2 className="font-title text-title-md text-on-surface">{t.shopDetailsTitle}</h2>
           <button
             type="button"
             onClick={openEditShop}
             className="min-h-[40px] px-md rounded-md text-primary font-label text-label-lg hover:bg-primary-container/30"
           >
-            Edit
+            {t.edit}
           </button>
         </div>
         <div className="flex flex-col gap-xs">
-          <span className="font-label text-label-sm text-on-surface-variant">Shop Name</span>
+          <span className="font-label text-label-sm text-on-surface-variant">
+            {t.shopNameLabel}
+          </span>
           <span className="font-body text-body-lg text-on-surface">{shop.shopName}</span>
         </div>
         <div className="flex flex-col gap-xs">
-          <span className="font-label text-label-sm text-on-surface-variant">Owner Name</span>
+          <span className="font-label text-label-sm text-on-surface-variant">
+            {t.ownerNameLabel}
+          </span>
           <span className="font-body text-body-lg text-on-surface">
-            {shop.ownerName || 'Not set'}
+            {shop.ownerName || t.notSet}
           </span>
         </div>
       </section>
@@ -201,10 +200,8 @@ export function SettingsPage() {
       {/* 2. Shop Code */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
         <div>
-          <h2 className="font-title text-title-md text-on-surface">Shop Code</h2>
-          <p className="font-body text-body-md text-on-surface-variant">
-            Use this code and your 4-digit PIN to restore your shop on another phone.
-          </p>
+          <h2 className="font-title text-title-md text-on-surface">{t.shopCodeTitle}</h2>
+          <p className="font-body text-body-md text-on-surface-variant">{t.shopCodeDesc}</p>
         </div>
         <div className="p-md rounded-md bg-surface-container-low text-center border border-outline-variant">
           <span className="font-mono text-mono-lg text-on-surface select-all">{shop.shopCode}</span>
@@ -218,7 +215,7 @@ export function SettingsPage() {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               {copied ? 'check' : 'content_copy'}
             </span>
-            <span>{copied ? 'Copied' : 'Copy Code'}</span>
+            <span>{copied ? t.copiedCode : t.copyCode}</span>
           </button>
           <button
             type="button"
@@ -228,7 +225,7 @@ export function SettingsPage() {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               share
             </span>
-            <span>WhatsApp</span>
+            <span>{t.whatsappBtn}</span>
           </button>
         </div>
       </section>
@@ -236,13 +233,13 @@ export function SettingsPage() {
       {/* 3. Cloud Sync */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
         <div className="flex items-center justify-between">
-          <h2 className="font-title text-title-md text-on-surface">Cloud Sync</h2>
+          <h2 className="font-title text-title-md text-on-surface">{t.cloudSyncTitle}</h2>
           <SyncStatusPill state={syncState} pendingCount={pendingCount} onClick={triggerSync} />
         </div>
         <p className="font-body text-body-md text-on-surface-variant">
           {shop.lastSyncedAt
-            ? `Last synced: ${new Date(shop.lastSyncedAt).toLocaleString('en-IN')}`
-            : 'Not synced to cloud yet'}
+            ? `${t.lastSyncedLabel} ${new Date(shop.lastSyncedAt).toLocaleString('en-IN')}`
+            : t.notSyncedYet}
         </p>
         <button
           type="button"
@@ -252,17 +249,15 @@ export function SettingsPage() {
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
             sync
           </span>
-          <span>Sync Now</span>
+          <span>{t.syncNowBtn}</span>
         </button>
       </section>
 
       {/* 4. Backup & Restore */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
         <div>
-          <h2 className="font-title text-title-md text-on-surface">Backup &amp; Restore</h2>
-          <p className="font-body text-body-md text-on-surface-variant">
-            Clearing browser data can erase local records. Export a backup anytime for extra safety.
-          </p>
+          <h2 className="font-title text-title-md text-on-surface">{t.backupRestoreTitle}</h2>
+          <p className="font-body text-body-md text-on-surface-variant">{t.backupWarnDesc}</p>
         </div>
         <div className="flex flex-col gap-sm">
           <button
@@ -270,7 +265,7 @@ export function SettingsPage() {
             onClick={() => void handleShareBackup()}
             className="w-full min-h-[48px] px-lg rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg flex items-center justify-between hover:bg-surface-container-low"
           >
-            <span>Share Backup (WhatsApp / Drive)</span>
+            <span>{t.shareBackupBtn}</span>
             <span className="material-symbols-outlined text-[20px] text-sales" aria-hidden="true">
               share
             </span>
@@ -281,7 +276,7 @@ export function SettingsPage() {
             onClick={() => void handleExportJson()}
             className="w-full min-h-[48px] px-lg rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg flex items-center justify-between hover:bg-surface-container-low"
           >
-            <span>Export Backup (JSON)</span>
+            <span>{t.exportJsonBtn}</span>
             <span
               className="material-symbols-outlined text-[20px] text-on-surface-variant"
               aria-hidden="true"
@@ -295,7 +290,7 @@ export function SettingsPage() {
             onClick={() => fileInputRef.current?.click()}
             className="w-full min-h-[48px] px-lg rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg flex items-center justify-between hover:bg-surface-container-low"
           >
-            <span>Restore from Backup File</span>
+            <span>{t.restoreBackupBtn}</span>
             <span
               className="material-symbols-outlined text-[20px] text-on-surface-variant"
               aria-hidden="true"
@@ -315,25 +310,27 @@ export function SettingsPage() {
 
       {/* 5. App Information */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-sm mb-lg">
-        <h2 className="font-title text-title-md text-on-surface">App Information</h2>
+        <h2 className="font-title text-title-md text-on-surface">{t.appInfoTitle}</h2>
         <div className="flex items-center justify-between py-xs">
-          <span className="font-body text-body-md text-on-surface-variant">About ShopLens</span>
-          <span className="font-label text-label-md text-on-surface">Version 1.1.0</span>
+          <span className="font-body text-body-md text-on-surface-variant">{t.aboutApp}</span>
+          <span className="font-label text-label-md text-on-surface">{t.versionLabel}</span>
         </div>
         <div className="flex items-center justify-between py-xs border-t border-outline-variant">
-          <span className="font-body text-body-md text-on-surface-variant">Data &amp; Privacy</span>
-          <span className="font-label text-label-md text-primary">Stored locally first</span>
+          <span className="font-body text-body-md text-on-surface-variant">
+            {t.dataPrivacyLabel}
+          </span>
+          <span className="font-label text-label-md text-primary">{t.storedLocallyFirst}</span>
         </div>
       </section>
 
       <BottomSheet
         open={isEditOpen}
         onClose={() => setIsEditOpen(false)}
-        title="Edit Shop Details"
+        title={t.editShopDetails}
       >
         <form className="flex flex-col gap-lg" onSubmit={handleSaveShop}>
           <label className="flex flex-col gap-xs w-full">
-            <span className="font-label text-label-md text-on-surface">Shop Name *</span>
+            <span className="font-label text-label-md text-on-surface">{t.shopNameLabel}</span>
             <input
               type="text"
               value={editShopName}
@@ -343,7 +340,7 @@ export function SettingsPage() {
             />
           </label>
           <label className="flex flex-col gap-xs w-full">
-            <span className="font-label text-label-md text-on-surface">Owner Name (Optional)</span>
+            <span className="font-label text-label-md text-on-surface">{t.ownerNameLabel}</span>
             <input
               type="text"
               value={editOwnerName}
@@ -356,16 +353,16 @@ export function SettingsPage() {
             disabled={isSavingShop}
             className="w-full min-h-[52px] px-xl rounded-md bg-primary text-on-primary font-label text-label-lg"
           >
-            {isSavingShop ? 'Saving...' : 'Save Changes'}
+            {isSavingShop ? t.saving : t.saveChanges}
           </button>
         </form>
       </BottomSheet>
 
       <ConfirmDialog
         open={Boolean(pendingRestore)}
-        title="Restore backup?"
-        message="Restoring a backup may replace the information currently saved on this phone. Make sure you have exported your current data before continuing."
-        confirmLabel="Continue Restore"
+        title={t.restoreConfirmTitle}
+        message={t.restoreConfirmMsg}
+        confirmLabel={t.continueRestore}
         destructive
         onCancel={() => setPendingRestore(null)}
         onConfirm={handleConfirmRestore}

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useApp } from '../../app/providers/AppProvider';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { SyncStatusPill } from '../../components/shared/SyncStatusPill';
 import { expenseRepo } from '../../db/repositories/expense.repo';
 import { salesRepo } from '../../db/repositories/sales.repo';
+import { getCategoryLabel } from '../../i18n/translations';
 import {
   computeMonthlyReport,
   computeWeeklyBuckets,
@@ -21,7 +22,8 @@ import { formatINR } from '../../utils/format';
 type ReportTab = 'daily' | 'weekly' | 'monthly';
 
 export function ReportsPage() {
-  const { shop, syncState, pendingCount, triggerSync } = useApp();
+  const { shop, language, syncState, pendingCount, triggerSync } = useApp();
+  const t = useT();
   const [tab, setTab] = useState<ReportTab>('daily');
 
   const todayStr = getTodayDate();
@@ -103,7 +105,7 @@ export function ReportsPage() {
   return (
     <>
       <header className="px-lg pt-lg pb-md flex items-center justify-between gap-sm bg-background sticky top-0 z-10">
-        <h1 className="font-headline text-headline-md text-on-surface">Reports</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">{t.reportsPageTitle}</h1>
         <SyncStatusPill state={syncState} pendingCount={pendingCount} onClick={triggerSync} />
       </header>
 
@@ -115,9 +117,9 @@ export function ReportsPage() {
         >
           {(
             [
-              { id: 'daily', label: 'Daily' },
-              { id: 'weekly', label: 'Weekly' },
-              { id: 'monthly', label: 'Monthly' },
+              { id: 'daily', label: t.daily },
+              { id: 'weekly', label: t.weekly },
+              { id: 'monthly', label: t.monthly },
             ] as const
           ).map((item) => {
             const active = tab === item.id;
@@ -140,7 +142,6 @@ export function ReportsPage() {
           })}
         </div>
 
-        {/* Period Navigator */}
         <div className="flex items-center justify-between p-sm rounded-md bg-surface-container-lowest border border-outline-variant">
           <button
             type="button"
@@ -188,16 +189,15 @@ export function ReportsPage() {
           </button>
         </div>
 
-        {/* Key Metrics Card */}
         <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
           <div className="grid grid-cols-2 gap-md pb-md border-b border-outline-variant">
             <div className="flex flex-col gap-xs">
               <span className="font-label text-label-md text-on-surface-variant">
                 {tab === 'weekly'
-                  ? 'Total Weekly Sales'
+                  ? t.totalWeeklySales
                   : tab === 'monthly'
-                    ? 'Total Monthly Sales'
-                    : 'Total Sales'}
+                    ? t.totalMonthlySales
+                    : t.totalSales}
               </span>
               <span className="font-headline text-headline-lg text-sales tabular-nums">
                 {formatINR(activeSummary.totalSales)}
@@ -206,10 +206,10 @@ export function ReportsPage() {
             <div className="flex flex-col gap-xs">
               <span className="font-label text-label-md text-on-surface-variant">
                 {tab === 'weekly'
-                  ? 'Total Weekly Expenses'
+                  ? t.totalWeeklyExpenses
                   : tab === 'monthly'
-                    ? 'Total Monthly Expenses'
-                    : 'Total Expenses'}
+                    ? t.totalMonthlyExpenses
+                    : t.totalExpenses}
               </span>
               <span className="font-headline text-headline-lg text-expense tabular-nums">
                 {formatINR(activeSummary.totalExpenses)}
@@ -217,9 +217,7 @@ export function ReportsPage() {
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-title text-title-md text-on-surface">
-              Sales-Expense Difference
-            </span>
+            <span className="font-title text-title-md text-on-surface">{t.salesExpenseDiff}</span>
             <span
               className={`font-headline text-headline-lg tabular-nums ${
                 activeSummary.difference < 0 ? 'text-expense' : 'text-on-surface'
@@ -230,16 +228,15 @@ export function ReportsPage() {
           </div>
         </section>
 
-        {/* DAILY VIEW */}
         {tab === 'daily' && (
           <>
             <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-              <h2 className="font-title text-title-md text-on-surface">Sales by Payment Method</h2>
+              <h2 className="font-title text-title-md text-on-surface">{t.salesByPayment}</h2>
               <div className="flex flex-col gap-md">
                 <div>
                   <div className="flex items-center justify-between mb-xs">
                     <span className="font-body text-body-md text-on-surface">
-                      UPI ({dailySummary.paymentBreakdown.upiPct}%)
+                      {t.upi} ({dailySummary.paymentBreakdown.upiPct}%)
                     </span>
                     <span className="font-title text-title-md text-on-surface tabular-nums">
                       {formatINR(dailySummary.paymentBreakdown.upi)}
@@ -256,7 +253,7 @@ export function ReportsPage() {
                 <div>
                   <div className="flex items-center justify-between mb-xs">
                     <span className="font-body text-body-md text-on-surface">
-                      Cash ({dailySummary.paymentBreakdown.cashPct}%)
+                      {t.cash} ({dailySummary.paymentBreakdown.cashPct}%)
                     </span>
                     <span className="font-title text-title-md text-on-surface tabular-nums">
                       {formatINR(dailySummary.paymentBreakdown.cash)}
@@ -273,7 +270,7 @@ export function ReportsPage() {
                 <div>
                   <div className="flex items-center justify-between mb-xs">
                     <span className="font-body text-body-md text-on-surface">
-                      Other ({dailySummary.paymentBreakdown.otherPct}%)
+                      {t.other} ({dailySummary.paymentBreakdown.otherPct}%)
                     </span>
                     <span className="font-title text-title-md text-on-surface tabular-nums">
                       {formatINR(dailySummary.paymentBreakdown.other)}
@@ -290,10 +287,10 @@ export function ReportsPage() {
             </section>
 
             <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-              <h2 className="font-title text-title-md text-on-surface">Expenses by Category</h2>
+              <h2 className="font-title text-title-md text-on-surface">{t.expensesByCategory}</h2>
               {dailySummary.expenseCategories.length === 0 ? (
                 <p className="font-body text-body-md text-on-surface-variant">
-                  No expenses recorded for this day.
+                  {t.noExpensesForDay}
                 </p>
               ) : (
                 <div className="flex flex-col gap-sm">
@@ -304,7 +301,9 @@ export function ReportsPage() {
                         idx > 0 ? 'border-t border-outline-variant' : ''
                       }`}
                     >
-                      <span className="font-body text-body-md text-on-surface">{cat.category}</span>
+                      <span className="font-body text-body-md text-on-surface">
+                        {getCategoryLabel(cat.category, language)}
+                      </span>
                       <span className="font-label text-label-lg text-expense tabular-nums">
                         {formatINR(cat.amount)}
                       </span>
@@ -316,36 +315,48 @@ export function ReportsPage() {
           </>
         )}
 
-        {/* WEEKLY VIEW */}
         {tab === 'weekly' && (
           <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
             <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-md text-on-surface">7-Day Comparison</h2>
+              <h2 className="font-title text-title-md text-on-surface">{t.sevenDayComparison}</h2>
               <div className="flex items-center gap-md">
                 <span className="inline-flex items-center gap-xs">
                   <span className="w-[8px] h-[8px] rounded-full bg-sales" />
-                  <span className="font-label text-label-sm text-on-surface-variant">Sales</span>
+                  <span className="font-label text-label-sm text-on-surface-variant">
+                    {t.salesShort}
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-xs">
                   <span className="w-[8px] h-[8px] rounded-full bg-expense" />
-                  <span className="font-label text-label-sm text-on-surface-variant">Expenses</span>
+                  <span className="font-label text-label-sm text-on-surface-variant">
+                    {t.expensesShort}
+                  </span>
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-7 gap-sm items-end h-[140px] pt-md border-b border-outline-variant pb-sm">
               {weeklyData.days.map((day) => {
-                const salesH = day.sales > 0 ? Math.max(6, Math.round((day.sales / maxWeeklyBar) * 100)) : 2;
-                const expH = day.expenses > 0 ? Math.max(6, Math.round((day.expenses / maxWeeklyBar) * 100)) : 2;
+                const salesH =
+                  day.sales > 0 ? Math.max(6, Math.round((day.sales / maxWeeklyBar) * 100)) : 2;
+                const expH =
+                  day.expenses > 0
+                    ? Math.max(6, Math.round((day.expenses / maxWeeklyBar) * 100))
+                    : 2;
                 return (
-                  <div key={day.dateStr} className="flex flex-col items-center gap-xs h-full justify-end">
+                  <div
+                    key={day.dateStr}
+                    className="flex flex-col items-center gap-xs h-full justify-end"
+                  >
                     <div className="w-full flex items-end justify-center gap-xs h-[100px]">
                       <div className="w-sm rounded-t-sm bg-sales" style={{ height: `${salesH}%` }} />
                       <div className="w-sm rounded-t-sm bg-expense" style={{ height: `${expH}%` }} />
                     </div>
                     <span
                       className={`font-label text-label-sm ${
-                        day.dateStr === todayStr ? 'text-primary font-semibold' : 'text-on-surface-variant'
+                        day.dateStr === todayStr
+                          ? 'text-primary font-semibold'
+                          : 'text-on-surface-variant'
                       }`}
                     >
                       {day.dayShort}
@@ -378,14 +389,11 @@ export function ReportsPage() {
           </section>
         )}
 
-        {/* MONTHLY VIEW */}
         {tab === 'monthly' && (
           <>
             <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
               <div className="flex items-center justify-between">
-                <h2 className="font-title text-title-md text-on-surface">
-                  Month-to-Date Comparison
-                </h2>
+                <h2 className="font-title text-title-md text-on-surface">{t.mtdComparison}</h2>
                 {monthlyData.salesDeltaPct !== null && (
                   <span
                     className={`px-md py-xs rounded-full font-label text-label-sm ${
@@ -395,7 +403,7 @@ export function ReportsPage() {
                     }`}
                   >
                     {monthlyData.salesDeltaPct >= 0 ? '+' : ''}
-                    {monthlyData.salesDeltaPct}% vs prev
+                    {monthlyData.salesDeltaPct}% {t.vsPrev}
                   </span>
                 )}
               </div>
@@ -403,37 +411,35 @@ export function ReportsPage() {
               <div className="grid grid-cols-2 gap-md">
                 <div className="p-md rounded-md bg-surface-container-low">
                   <p className="font-label text-label-sm text-on-surface-variant">
-                    This Month ({monthlyData.currentRangeLabel})
+                    {t.thisMonthShort} ({monthlyData.currentRangeLabel})
                   </p>
                   <p className="font-title text-title-lg text-sales tabular-nums mt-xs">
                     {formatINR(monthlyData.summary.totalSales)}
                   </p>
                   <p className="font-label text-label-sm text-expense tabular-nums">
-                    Exp: {formatINR(monthlyData.summary.totalExpenses)}
+                    {t.expShort}: {formatINR(monthlyData.summary.totalExpenses)}
                   </p>
                 </div>
 
                 <div className="p-md rounded-md bg-surface-container-low">
                   <p className="font-label text-label-sm text-on-surface-variant">
-                    Prev Month ({monthlyData.previousRangeLabel})
+                    {t.prevMonthShort} ({monthlyData.previousRangeLabel})
                   </p>
                   <p className="font-title text-title-lg text-on-surface tabular-nums mt-xs">
                     {formatINR(monthlyData.prevMtdSales)}
                   </p>
                   <p className="font-label text-label-sm text-on-surface-variant tabular-nums">
-                    Exp: {formatINR(monthlyData.prevMtdExpenses)}
+                    {t.expShort}: {formatINR(monthlyData.prevMtdExpenses)}
                   </p>
                 </div>
               </div>
             </section>
 
             <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-              <h2 className="font-title text-title-md text-on-surface">
-                Monthly Expenses by Category
-              </h2>
+              <h2 className="font-title text-title-md text-on-surface">{t.expensesByCategory}</h2>
               {monthlyData.summary.expenseCategories.length === 0 ? (
                 <p className="font-body text-body-md text-on-surface-variant">
-                  No expenses recorded for this month.
+                  {t.noExpensesForMonth}
                 </p>
               ) : (
                 <div className="flex flex-col gap-sm">
@@ -444,7 +450,9 @@ export function ReportsPage() {
                         idx > 0 ? 'border-t border-outline-variant' : ''
                       }`}
                     >
-                      <span className="font-body text-body-md text-on-surface">{cat.category}</span>
+                      <span className="font-body text-body-md text-on-surface">
+                        {getCategoryLabel(cat.category, language)}
+                      </span>
                       <span className="font-label text-label-lg text-expense tabular-nums">
                         {formatINR(cat.amount)}
                       </span>

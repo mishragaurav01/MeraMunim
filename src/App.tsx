@@ -22,7 +22,7 @@ function AppRoutes() {
           <span className="material-symbols-outlined text-[32px] text-primary animate-spin">
             sync
           </span>
-          <span className="font-label text-label-md">ShopLens...</span>
+          <span className="font-label text-label-md">MeraMunim...</span>
         </div>
       </div>
     );

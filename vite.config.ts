@@ -70,9 +70,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'ShopLens — Daily Shop Tracker',
-        short_name: 'ShopLens',
-        description: 'See your shop. Understand your business. Offline-first daily sales and expense tracker.',
+        name: 'MeraMunim — उधार खाता',
+        short_name: 'MeraMunim',
+        description: 'आपकी दुकान का आसान उधार खाता। बिना इंटरनेट के भी सुरक्षित।',
         theme_color: '#1E3A8A',
         background_color: '#F8F9FA',
         display: 'standalone',

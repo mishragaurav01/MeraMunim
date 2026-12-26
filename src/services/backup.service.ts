@@ -8,7 +8,7 @@ import type {
 } from '../db/schema';
 
 export interface ShopLensBackup {
-  app: 'ShopLens';
+  app: 'MeraMunim' | 'ShopLens';
   schemaVersion: 1;
   exportedAt: string;
   shop: ShopSettings;
@@ -27,7 +27,7 @@ export async function createBackupPayload(shop: ShopSettings): Promise<ShopLensB
   ]);
 
   return {
-    app: 'ShopLens',
+    app: 'MeraMunim',
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     shop,
@@ -40,7 +40,7 @@ export async function createBackupPayload(shop: ShopSettings): Promise<ShopLensB
 
 export function downloadBackupFile(backup: ShopLensBackup): string {
   const datePart = backup.exportedAt.slice(0, 10);
-  const filename = `shoplens-backup-${backup.shop.shopCode}-${datePart}.json`;
+  const filename = `meramunim-backup-${backup.shop.shopCode}-${datePart}.json`;
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -56,7 +56,7 @@ export function downloadBackupFile(backup: ShopLensBackup): string {
 export async function shareBackupFile(backup: ShopLensBackup): Promise<boolean> {
   if (!navigator.share) return false;
   const datePart = backup.exportedAt.slice(0, 10);
-  const filename = `shoplens-backup-${backup.shop.shopCode}-${datePart}.json`;
+  const filename = `meramunim-backup-${backup.shop.shopCode}-${datePart}.json`;
   const file = new File([JSON.stringify(backup, null, 2)], filename, {
     type: 'application/json',
   });
@@ -64,8 +64,8 @@ export async function shareBackupFile(backup: ShopLensBackup): Promise<boolean> 
     return false;
   }
   await navigator.share({
-    title: `ShopLens Backup (${backup.shop.shopName})`,
-    text: `ShopLens backup for ${backup.shop.shopName} (${datePart})`,
+    title: `MeraMunim Backup (${backup.shop.shopName})`,
+    text: `MeraMunim backup for ${backup.shop.shopName} (${datePart})`,
     files: [file],
   });
   return true;
@@ -84,8 +84,8 @@ export function parseAndValidateBackup(rawJson: string): ShopLensBackup {
   }
 
   const obj = parsed as Record<string, unknown>;
-  if (obj.app !== 'ShopLens') {
-    throw new Error('This file does not appear to be a ShopLens backup.');
+  if (obj.app !== 'MeraMunim' && obj.app !== 'ShopLens') {
+    throw new Error('This file does not appear to be a MeraMunim backup.');
   }
   if (obj.schemaVersion !== 1) {
     throw new Error(`Unsupported backup version (${String(obj.schemaVersion)}).`);

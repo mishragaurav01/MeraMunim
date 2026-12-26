@@ -56,6 +56,25 @@ export const udhaarRepo = {
     });
   },
 
+  async softDeleteCustomer(shopCode: string, customerId: string): Promise<void> {
+    const now = new Date().toISOString();
+    await db.transaction('rw', db.customers, db.udhaarEntries, async () => {
+      await db.customers.update(customerId, {
+        isDeleted: true,
+        syncStatus: 'pending',
+        updatedAt: now,
+      });
+      await db.udhaarEntries
+        .where('[shopCode+customerId]')
+        .equals([shopCode, customerId])
+        .modify({
+          isDeleted: true,
+          syncStatus: 'pending',
+          updatedAt: now,
+        });
+    });
+  },
+
   async listEntriesByShop(shopCode: string): Promise<UdhaarEntryRecord[]> {
     const rows = await db.udhaarEntries.where('shopCode').equals(shopCode).toArray();
     return rows

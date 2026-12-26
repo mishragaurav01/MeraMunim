@@ -22,14 +22,14 @@ export function WelcomeScreen({ onCreateNew, onRestoreExisting }: WelcomeScreenP
       </div>
 
       <main className="flex-1 flex flex-col justify-center items-start gap-2xl py-lg">
-        <div className="w-[64px] h-[64px] rounded-lg bg-primary text-on-primary flex items-center justify-center">
-          <span className="material-symbols-outlined text-[32px]" aria-hidden="true">
-            storefront
-          </span>
-        </div>
+        <img
+          src="/favicon.svg"
+          alt="MeraMunim"
+          className="w-[64px] h-[64px] rounded-lg border border-outline-variant"
+        />
 
         <div className="flex flex-col gap-md">
-          <h1 className="font-display text-display-lg text-on-surface">ShopLens</h1>
+          <h1 className="font-display text-display-lg text-on-surface">MeraMunim</h1>
           <p className="font-headline text-headline-md text-primary">{t.tagline}</p>
           <p className="font-body text-body-lg text-on-surface-variant">{t.welcomeDesc}</p>
         </div>

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp, useT } from '../../app/providers/AppProvider';
 import { BottomSheet } from '../../components/shared/BottomSheet';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
@@ -13,6 +13,7 @@ import { QuickUdhaarSheet } from './QuickUdhaarSheet';
 
 export function CustomerLedgerPage() {
   const { customerId } = useParams<{ customerId: string }>();
+  const navigate = useNavigate();
   const { shop, language, showToast, triggerSync } = useApp();
   const t = useT();
 
@@ -20,6 +21,7 @@ export function CustomerLedgerPage() {
   const [sheetType, setSheetType] = useState<UdhaarEntryType>('gave');
   const [editingEntry, setEditingEntry] = useState<UdhaarEntryRecord | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<UdhaarEntryRecord | null>(null);
+  const [confirmDeleteCustomer, setConfirmDeleteCustomer] = useState(false);
 
   // Edit customer modal
   const [isEditCustomerOpen, setIsEditCustomerOpen] = useState(false);
@@ -81,6 +83,15 @@ export function CustomerLedgerPage() {
     setEntryToDelete(null);
     showToast(t.entryDeleted);
     void triggerSync();
+  };
+
+  const handleConfirmDeleteCustomer = async () => {
+    await udhaarRepo.softDeleteCustomer(shop.shopCode, customer.id);
+    setConfirmDeleteCustomer(false);
+    setIsEditCustomerOpen(false);
+    showToast(t.customerDeleted);
+    void triggerSync();
+    navigate('/', { replace: true });
   };
 
   const handleWhatsAppRemind = () => {
@@ -294,6 +305,13 @@ export function CustomerLedgerPage() {
           >
             {t.save}
           </button>
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteCustomer(true)}
+            className="w-full min-h-[48px] rounded-md bg-error-container text-on-error-container font-label text-label-lg"
+          >
+            {t.deleteCustomer}
+          </button>
         </form>
       </BottomSheet>
 
@@ -305,6 +323,16 @@ export function CustomerLedgerPage() {
         destructive
         onCancel={() => setEntryToDelete(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <ConfirmDialog
+        open={confirmDeleteCustomer}
+        title={t.deleteCustomerTitle}
+        message={t.deleteCustomerMsg}
+        confirmLabel={t.deleteCustomer}
+        destructive
+        onCancel={() => setConfirmDeleteCustomer(false)}
+        onConfirm={handleConfirmDeleteCustomer}
       />
     </div>
   );

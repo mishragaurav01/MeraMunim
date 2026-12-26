@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSearchParams } from 'react-router-dom';
-import { useApp } from '../../app/providers/AppProvider';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { BottomSheet } from '../../components/shared/BottomSheet';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { SyncStatusPill } from '../../components/shared/SyncStatusPill';
@@ -11,6 +11,7 @@ import {
   type ExpenseCategory,
   type ExpenseRecord,
 } from '../../db/schema';
+import { getCategoryLabel, getPaymentLabel } from '../../i18n/translations';
 import { formatDisplayDate, getTodayDate, toLocalDateString } from '../../utils/date';
 import { formatINR } from '../../utils/format';
 import { AddExpenseSheet } from './AddExpenseSheet';
@@ -18,7 +19,8 @@ import { AddExpenseSheet } from './AddExpenseSheet';
 type DatePeriod = 'month' | 'today' | 'week' | 'all';
 
 export function ExpensesPage() {
-  const { shop, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const { shop, language, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isAddOpen, setIsAddOpen] = useState(() => searchParams.get('add') === '1');
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
@@ -58,12 +60,12 @@ export function ExpensesPage() {
 
   const periodLabel =
     datePeriod === 'month'
-      ? 'This Month'
+      ? t.thisMonth
       : datePeriod === 'today'
-        ? 'Today'
+        ? t.today
         : datePeriod === 'week'
-          ? 'Last 7 Days'
-          : 'All Time';
+          ? t.last7Days
+          : t.allTime;
 
   const closeAddSheet = () => {
     setIsAddOpen(false);
@@ -79,7 +81,7 @@ export function ExpensesPage() {
     await expenseRepo.softDelete(expenseToDelete.id);
     setExpenseToDelete(null);
     setSelectedExpense(null);
-    showToast('Expense deleted.');
+    showToast(t.expenseDeleted);
     void triggerSync();
   };
 
@@ -87,7 +89,7 @@ export function ExpensesPage() {
     <>
       <header className="px-lg pt-lg pb-md flex items-center justify-between gap-sm bg-background sticky top-0 z-10">
         <div className="min-w-0 flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-md text-on-surface">Expenses</h1>
+          <h1 className="font-headline text-headline-md text-on-surface">{t.expensesPageTitle}</h1>
           <div className="flex items-center">
             <SyncStatusPill state={syncState} pendingCount={pendingCount} onClick={triggerSync} />
           </div>
@@ -104,7 +106,7 @@ export function ExpensesPage() {
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
             add
           </span>
-          <span>Add Expense</span>
+          <span>{t.addExpense}</span>
         </button>
       </header>
 
@@ -112,7 +114,7 @@ export function ExpensesPage() {
         <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <span className="font-label text-label-md text-on-surface-variant">
-              Total Expenses · {periodLabel}
+              {t.totalExpensesLabel} · {periodLabel}
             </span>
             <p className="font-display text-display-sm text-expense tabular-nums">
               {formatINR(periodTotal)}
@@ -129,10 +131,10 @@ export function ExpensesPage() {
           <div className="flex items-center gap-sm overflow-x-auto pb-xs" role="group" aria-label="Filter by date">
             {(
               [
-                { id: 'month', label: 'This Month' },
-                { id: 'today', label: 'Today' },
-                { id: 'week', label: 'Last 7 Days' },
-                { id: 'all', label: 'All Time' },
+                { id: 'month', label: t.thisMonth },
+                { id: 'today', label: t.today },
+                { id: 'week', label: t.last7Days },
+                { id: 'all', label: t.allTime },
               ] as const
             ).map((chip) => {
               const active = datePeriod === chip.id;
@@ -165,7 +167,7 @@ export function ExpensesPage() {
                   : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
               }`}
             >
-              All Categories
+              {t.allCategories}
             </button>
             {EXPENSE_CATEGORIES.map((cat) => {
               const active = categoryFilter === cat;
@@ -181,7 +183,7 @@ export function ExpensesPage() {
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
                   }`}
                 >
-                  {cat}
+                  {getCategoryLabel(cat, language)}
                 </button>
               );
             })}
@@ -195,10 +197,8 @@ export function ExpensesPage() {
                 receipt_long
               </span>
             </div>
-            <h2 className="font-title text-title-md text-on-surface">No expenses found</h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              Tap &ldquo;Add Expense&rdquo; to record shop spending.
-            </p>
+            <h2 className="font-title text-title-md text-on-surface">{t.noExpensesFound}</h2>
+            <p className="font-body text-body-md text-on-surface-variant">{t.noExpensesDesc}</p>
           </section>
         ) : (
           <section className="flex flex-col gap-sm">
@@ -214,7 +214,8 @@ export function ExpensesPage() {
                     {expense.title}
                   </p>
                   <p className="font-label text-label-sm text-on-surface-variant">
-                    {expense.category} · {expense.paymentMethod} ·{' '}
+                    {getCategoryLabel(expense.category, language)} ·{' '}
+                    {getPaymentLabel(expense.paymentMethod, language)} ·{' '}
                     {formatDisplayDate(expense.expenseDate)}
                   </p>
                 </div>
@@ -232,7 +233,7 @@ export function ExpensesPage() {
       <BottomSheet
         open={Boolean(selectedExpense)}
         onClose={() => setSelectedExpense(null)}
-        title="Expense Details"
+        title={t.expenseDetails}
       >
         {selectedExpense && (
           <div className="flex flex-col gap-lg">
@@ -247,23 +248,27 @@ export function ExpensesPage() {
 
             <div className="grid grid-cols-2 gap-md">
               <div className="flex flex-col gap-xs">
-                <span className="font-label text-label-sm text-on-surface-variant">Category</span>
+                <span className="font-label text-label-sm text-on-surface-variant">
+                  {t.categoryLabel}
+                </span>
                 <span className="font-body text-body-lg text-on-surface">
-                  {selectedExpense.category}
+                  {getCategoryLabel(selectedExpense.category, language)}
                 </span>
               </div>
               <div className="flex flex-col gap-xs">
                 <span className="font-label text-label-sm text-on-surface-variant">
-                  Payment Method
+                  {t.paymentMethod}
                 </span>
                 <span className="font-body text-body-lg text-on-surface">
-                  {selectedExpense.paymentMethod}
+                  {getPaymentLabel(selectedExpense.paymentMethod, language)}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-xs">
-              <span className="font-label text-label-sm text-on-surface-variant">Date</span>
+              <span className="font-label text-label-sm text-on-surface-variant">
+                {t.dateLabel}
+              </span>
               <span className="font-body text-body-md text-on-surface">
                 {formatDisplayDate(selectedExpense.expenseDate)}
               </span>
@@ -272,7 +277,7 @@ export function ExpensesPage() {
             {selectedExpense.description && (
               <div className="flex flex-col gap-xs">
                 <span className="font-label text-label-sm text-on-surface-variant">
-                  Description
+                  {t.descriptionLabel}
                 </span>
                 <span className="font-body text-body-md text-on-surface">
                   {selectedExpense.description}
@@ -290,14 +295,14 @@ export function ExpensesPage() {
                 }}
                 className="min-h-[48px] px-md rounded-md bg-primary text-on-primary font-label text-label-lg"
               >
-                Edit Expense
+                {t.edit}
               </button>
               <button
                 type="button"
                 onClick={() => setExpenseToDelete(selectedExpense)}
                 className="min-h-[48px] px-md rounded-md bg-error-container text-on-error-container font-label text-label-lg"
               >
-                Delete Expense
+                {t.deleteExpense}
               </button>
             </div>
           </div>
@@ -306,9 +311,9 @@ export function ExpensesPage() {
 
       <ConfirmDialog
         open={Boolean(expenseToDelete)}
-        title="Delete this expense?"
-        message="This expense will be removed from your records."
-        confirmLabel="Delete Expense"
+        title={t.deleteExpenseTitle}
+        message={t.deleteExpenseMsg}
+        confirmLabel={t.deleteExpense}
         destructive
         onCancel={() => setExpenseToDelete(null)}
         onConfirm={handleConfirmDelete}

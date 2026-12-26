@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSearchParams } from 'react-router-dom';
-import { useApp } from '../../app/providers/AppProvider';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { BottomSheet } from '../../components/shared/BottomSheet';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { SyncStatusPill } from '../../components/shared/SyncStatusPill';
 import { salesRepo } from '../../db/repositories/sales.repo';
 import type { SaleRecord } from '../../db/schema';
+import { getPaymentLabel } from '../../i18n/translations';
 import {
   formatDisplayDate,
   formatTimeFromISO,
@@ -20,7 +21,8 @@ import { AddSaleSheet } from './AddSaleSheet';
 type DateFilter = 'all' | 'today' | 'yesterday' | 'week';
 
 export function SalesPage() {
-  const { shop, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const { shop, language, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isAddOpen, setIsAddOpen] = useState(() => searchParams.get('add') === '1');
   const [editingSale, setEditingSale] = useState<SaleRecord | null>(null);
@@ -89,7 +91,7 @@ export function SalesPage() {
     await salesRepo.softDelete(saleToDelete.id);
     setSaleToDelete(null);
     setSelectedSale(null);
-    showToast('Sale deleted.');
+    showToast(t.saleDeleted);
     void triggerSync();
   };
 
@@ -97,7 +99,7 @@ export function SalesPage() {
     <>
       <header className="px-lg pt-lg pb-md flex items-center justify-between gap-sm bg-background sticky top-0 z-10">
         <div className="min-w-0 flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-md text-on-surface">Sales</h1>
+          <h1 className="font-headline text-headline-md text-on-surface">{t.salesPageTitle}</h1>
           <div className="flex items-center">
             <SyncStatusPill state={syncState} pendingCount={pendingCount} onClick={triggerSync} />
           </div>
@@ -114,7 +116,7 @@ export function SalesPage() {
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
             add
           </span>
-          <span>Add Sale</span>
+          <span>{t.addSale}</span>
         </button>
       </header>
 
@@ -122,10 +124,10 @@ export function SalesPage() {
         <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-on-surface-variant">
-              Today&apos;s Total Sales
+              {t.todayTotalSales}
             </span>
             <span className="font-label text-label-sm text-on-surface-variant">
-              {todaySummary.count} {todaySummary.count === 1 ? 'entry' : 'entries'}
+              {t.entriesCount(todaySummary.count)}
             </span>
           </div>
           <p className="font-display text-display-sm text-sales tabular-nums">
@@ -133,19 +135,19 @@ export function SalesPage() {
           </p>
           <div className="grid grid-cols-3 gap-sm pt-sm border-t border-outline-variant">
             <div>
-              <p className="font-label text-label-sm text-on-surface-variant">UPI</p>
+              <p className="font-label text-label-sm text-on-surface-variant">{t.upi}</p>
               <p className="font-label text-label-lg text-on-surface tabular-nums">
                 {formatINR(todaySummary.upi)}
               </p>
             </div>
             <div>
-              <p className="font-label text-label-sm text-on-surface-variant">Cash</p>
+              <p className="font-label text-label-sm text-on-surface-variant">{t.cash}</p>
               <p className="font-label text-label-lg text-on-surface tabular-nums">
                 {formatINR(todaySummary.cash)}
               </p>
             </div>
             <div>
-              <p className="font-label text-label-sm text-on-surface-variant">Other</p>
+              <p className="font-label text-label-sm text-on-surface-variant">{t.other}</p>
               <p className="font-label text-label-lg text-on-surface tabular-nums">
                 {formatINR(todaySummary.other)}
               </p>
@@ -156,10 +158,10 @@ export function SalesPage() {
         <div className="flex items-center gap-sm overflow-x-auto pb-xs" role="group" aria-label="Filter sales by date">
           {(
             [
-              { id: 'all', label: 'All Dates' },
-              { id: 'today', label: 'Today' },
-              { id: 'yesterday', label: 'Yesterday' },
-              { id: 'week', label: 'Last 7 Days' },
+              { id: 'all', label: t.allDates },
+              { id: 'today', label: t.today },
+              { id: 'yesterday', label: t.yesterday },
+              { id: 'week', label: t.last7Days },
             ] as const
           ).map((chip) => {
             const active = dateFilter === chip.id;
@@ -188,10 +190,8 @@ export function SalesPage() {
                 payments
               </span>
             </div>
-            <h2 className="font-title text-title-md text-on-surface">No sales recorded</h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              Tap &ldquo;Add Sale&rdquo; to record a sale in 3 seconds.
-            </p>
+            <h2 className="font-title text-title-md text-on-surface">{t.noSalesRecorded}</h2>
+            <p className="font-body text-body-md text-on-surface-variant">{t.noSalesDesc}</p>
           </section>
         ) : (
           groupedByDate.map(([dateStr, group]) => (
@@ -215,10 +215,11 @@ export function SalesPage() {
                   >
                     <div className="min-w-0">
                       <p className="font-title text-title-md text-on-surface truncate">
-                        {sale.note || `${sale.paymentMethod} Sale`}
+                        {sale.note || `${getPaymentLabel(sale.paymentMethod, language)}`}
                       </p>
                       <p className="font-label text-label-sm text-on-surface-variant">
-                        {sale.paymentMethod} · {formatTimeFromISO(sale.createdAt)}
+                        {getPaymentLabel(sale.paymentMethod, language)} ·{' '}
+                        {formatTimeFromISO(sale.createdAt)}
                       </p>
                     </div>
                     <p className="font-title text-title-md text-sales tabular-nums shrink-0">
@@ -237,12 +238,12 @@ export function SalesPage() {
       <BottomSheet
         open={Boolean(selectedSale)}
         onClose={() => setSelectedSale(null)}
-        title="Sale Details"
+        title={t.saleDetails}
       >
         {selectedSale && (
           <div className="flex flex-col gap-lg">
             <div className="p-lg rounded-lg bg-surface-container-low border border-outline-variant flex flex-col gap-xs">
-              <span className="font-label text-label-sm text-on-surface-variant">Amount</span>
+              <span className="font-label text-label-sm text-on-surface-variant">{t.amount}</span>
               <span className="font-display text-display-sm text-sales tabular-nums">
                 {formatINR(selectedSale.amount)}
               </span>
@@ -251,14 +252,16 @@ export function SalesPage() {
             <div className="grid grid-cols-2 gap-md">
               <div className="flex flex-col gap-xs">
                 <span className="font-label text-label-sm text-on-surface-variant">
-                  Payment Method
+                  {t.paymentMethod}
                 </span>
                 <span className="font-body text-body-lg text-on-surface">
-                  {selectedSale.paymentMethod}
+                  {getPaymentLabel(selectedSale.paymentMethod, language)}
                 </span>
               </div>
               <div className="flex flex-col gap-xs">
-                <span className="font-label text-label-sm text-on-surface-variant">Date &amp; Time</span>
+                <span className="font-label text-label-sm text-on-surface-variant">
+                  {t.dateLabel}
+                </span>
                 <span className="font-body text-body-md text-on-surface">
                   {formatDisplayDate(selectedSale.businessDate)}
                 </span>
@@ -267,7 +270,7 @@ export function SalesPage() {
 
             {selectedSale.note && (
               <div className="flex flex-col gap-xs">
-                <span className="font-label text-label-sm text-on-surface-variant">Note</span>
+                <span className="font-label text-label-sm text-on-surface-variant">{t.note}</span>
                 <span className="font-body text-body-md text-on-surface">{selectedSale.note}</span>
               </div>
             )}
@@ -282,14 +285,14 @@ export function SalesPage() {
                 }}
                 className="min-h-[48px] px-md rounded-md bg-primary text-on-primary font-label text-label-lg"
               >
-                Edit Sale
+                {t.edit}
               </button>
               <button
                 type="button"
                 onClick={() => setSaleToDelete(selectedSale)}
                 className="min-h-[48px] px-md rounded-md bg-error-container text-on-error-container font-label text-label-lg"
               >
-                Delete Sale
+                {t.deleteSale}
               </button>
             </div>
           </div>
@@ -298,9 +301,9 @@ export function SalesPage() {
 
       <ConfirmDialog
         open={Boolean(saleToDelete)}
-        title="Delete this sale?"
-        message="This sale will be removed from your sales records."
-        confirmLabel="Delete Sale"
+        title={t.deleteSaleTitle}
+        message={t.deleteSaleMsg}
+        confirmLabel={t.deleteSale}
         destructive
         onCancel={() => setSaleToDelete(null)}
         onConfirm={handleConfirmDelete}

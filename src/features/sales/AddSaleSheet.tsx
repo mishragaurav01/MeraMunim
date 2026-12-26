@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useApp } from '../../app/providers/AppProvider';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { BottomSheet } from '../../components/shared/BottomSheet';
 import { salesRepo } from '../../db/repositories/sales.repo';
 import { PAYMENT_METHODS, type PaymentMethod, type SaleRecord } from '../../db/schema';
+import { getPaymentLabel } from '../../i18n/translations';
 import { getTodayDate, getYesterdayDate } from '../../utils/date';
 import { formatRupeeInput, parseRupeeInput } from '../../utils/format';
 
@@ -13,7 +14,8 @@ interface AddSaleSheetProps {
 }
 
 export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) {
-  const { shop, showToast, triggerSync } = useApp();
+  const { shop, language, showToast, triggerSync } = useApp();
+  const t = useT();
   const today = getTodayDate();
   const yesterday = getYesterdayDate();
 
@@ -52,7 +54,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
 
     const amount = parseRupeeInput(amountDisplay);
     if (amountDisplay.trim() === '' || amount < 0) {
-      setError('Please enter a valid amount in whole rupees.');
+      setError('कृपया सही रकम डालें / Please enter a valid amount.');
       return;
     }
 
@@ -65,7 +67,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
           businessDate,
           note,
         });
-        showToast('Sale updated successfully.');
+        showToast(t.saleUpdated);
       } else {
         await salesRepo.create({
           shopCode: shop.shopCode,
@@ -74,12 +76,12 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
           businessDate,
           note,
         });
-        showToast('Sale saved successfully.');
+        showToast(t.saleSaved);
       }
       onClose();
       void triggerSync();
     } catch {
-      setError('Could not save sale. Please try again.');
+      setError('सेव नहीं हो सका / Could not save sale.');
     } finally {
       setIsSaving(false);
     }
@@ -89,12 +91,12 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
     <BottomSheet
       open={open}
       onClose={onClose}
-      title={editingSale ? 'Edit Sale' : 'Add Sale'}
-      subtitle={editingSale ? 'Update sale details' : 'Record in 3 seconds'}
+      title={editingSale ? t.editSale : t.addSale}
+      subtitle={editingSale ? t.updateSaleSubtitle : t.saleSubtitle}
     >
       <form className="flex flex-col gap-xl" onSubmit={handleSubmit}>
         <label className="flex flex-col gap-xs w-full">
-          <span className="font-label text-label-md text-on-surface">Amount</span>
+          <span className="font-label text-label-md text-on-surface">{t.amount}</span>
           <div className="relative flex items-center">
             <span
               aria-hidden="true"
@@ -115,7 +117,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
         </label>
 
         <div className="flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-surface">Payment Method</span>
+          <span className="font-label text-label-md text-on-surface">{t.paymentMethod}</span>
           <div className="grid grid-cols-3 gap-sm">
             {PAYMENT_METHODS.map((method) => {
               const selected = paymentMethod === method;
@@ -131,7 +133,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
                       : 'bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low'
                   }`}
                 >
-                  {method}
+                  {getPaymentLabel(method, language)}
                 </button>
               );
             })}
@@ -139,7 +141,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
         </div>
 
         <div className="flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-surface">Date</span>
+          <span className="font-label text-label-md text-on-surface">{t.dateLabel}</span>
           <div className="grid grid-cols-3 gap-sm">
             <button
               type="button"
@@ -154,7 +156,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
                   : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
               }`}
             >
-              Today
+              {t.today}
             </button>
             <button
               type="button"
@@ -169,7 +171,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
                   : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
               }`}
             >
-              Yesterday
+              {t.yesterday}
             </button>
             <button
               type="button"
@@ -184,7 +186,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 calendar_today
               </span>
-              <span>Pick Date</span>
+              <span>{t.pickDate}</span>
             </button>
           </div>
 
@@ -202,12 +204,12 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
         </div>
 
         <label className="flex flex-col gap-xs w-full">
-          <span className="font-label text-label-md text-on-surface">Note (Optional)</span>
+          <span className="font-label text-label-md text-on-surface">{t.note}</span>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g., Festive saree or 2 shirts"
+            placeholder={t.saleNotePlaceholder}
             className="w-full min-h-[48px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </label>
@@ -226,7 +228,7 @@ export function AddSaleSheet({ open, onClose, editingSale }: AddSaleSheetProps) 
           disabled={isSaving}
           className="w-full inline-flex items-center justify-center min-h-[52px] px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:opacity-95 disabled:opacity-60"
         >
-          {isSaving ? 'Saving...' : editingSale ? 'Update Sale' : 'Save Sale'}
+          {isSaving ? t.saving : t.save}
         </button>
       </form>
     </BottomSheet>

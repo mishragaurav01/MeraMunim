@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
-# ShopLens – Offline-First Udhaar & Shop Tracking App
+# MeraMunim – Offline-First Udhaar & Shop Tracking App
 
 **Version:** 2.0  
-**Product:** ShopLens  
+**Product:** MeraMunim  
 **Platform:** Mobile-first Progressive Web App (PWA)  
 **Primary Market:** Local retail shops in India (Hindi-first for UP & regional markets)  
 **Currency:** INR (₹) — whole rupees only (no decimals)  
@@ -12,7 +12,7 @@
 
 ## 1. Product Overview
 
-ShopLens is a lightweight, offline-first mobile application designed to help local shop owners track their **customer Udhaar (credit)** effortlessly—replacing paper notebooks that get lost or torn—while also keeping optional daily sales, expense, and report tools tucked neatly in the background.
+MeraMunim is a lightweight, offline-first mobile application designed to help local shop owners track their **customer Udhaar (credit)** effortlessly—replacing paper notebooks that get lost or torn—while also keeping optional daily sales, expense, and report tools tucked neatly in the background.
 
 The application defaults to **simple everyday Hindi (हिन्दी)** with a 1-tap English toggle, so local shop owners in regions like UP never struggle with English or technical jargon.
 
@@ -189,7 +189,7 @@ Use a minimal 3-tab mobile bottom navigation:
 
 ### First-Time Setup (New Shop)
 
-1. User opens ShopLens.
+1. User opens MeraMunim.
 2. Application displays a welcome screen with two options: **Create New Shop** or **Restore Existing Shop**.
 3. For a new shop, user enters shop name, optional owner name, and sets a 4-digit PIN.
 4. Application generates a unique Shop Code (e.g., `SL-7K9P-42M`) and initializes local storage.
@@ -555,7 +555,7 @@ The coding agent must break development into manageable phases.
 - Optimize application performance.
 - Deploy static application.
 
-**Deliverable:** Production-ready ShopLens V1.
+**Deliverable:** Production-ready MeraMunim V1.
 
 ---
 
@@ -579,7 +579,7 @@ The product is considered ready when:
 
 ## 14. Instructions for the Coding Agent
 
-You are responsible for planning and implementing ShopLens as a reliable, lightweight software product.
+You are responsible for planning and implementing MeraMunim as a reliable, lightweight software product.
 
 Follow these instructions:
 
@@ -619,7 +619,7 @@ Before writing code, provide:
 
 ## 15. Product Success Criteria
 
-ShopLens should succeed if the shop owner:
+MeraMunim should succeed if the shop owner:
 
 - Can understand the dashboard without training.
 - Can record daily sales in less than one minute.
@@ -631,3 +631,37 @@ ShopLens should succeed if the shop owner:
 **Final Product Goal:**
 
 Build a small, dependable and easy-to-use mobile business companion that makes daily business tracking effortless for a traditional local shop owner.
+
+---
+
+## 16. Future Scope & Identified Backlog
+
+These are known gaps, scaling risks, and product opportunities identified during V1/V2 development. They will be picked up and implemented one by one in future iterations:
+
+1. **Account Recovery (Lost Shop Code + Forgotten PIN):**
+   - *Issue:* Since there is no Phone OTP login, if an owner loses their phone and didn't save their Shop Code on WhatsApp, they cannot self-recover.
+   - *Future Fix:* Optional phone number / OTP recovery or secondary recovery contact.
+
+2. **Same-Name Customer Disambiguation:**
+   - *Issue:* Typing an exact duplicate name (e.g., two customers named `"Ramesh"`) without a surname or phone number can mix up their Udhaar.
+   - *Future Fix:* Prompt *"Customer already exists — add to existing or create new?"* and encourage phone/nickname tags.
+
+3. **List Pagination for Low-End (2 GB RAM) Phones:**
+   - *Issue:* Rendering 1,000+ rows at once in the DOM can cause lag on budget Android phones.
+   - *Future Fix:* Paginate customer and ledger lists (e.g., load latest 50 entries with a *"Load more"* button) and purge old synced `isDeleted` tombstones.
+
+4. **Batch Sync in `api/sync.ts`:**
+   - *Issue:* `api/sync.ts` currently upserts pending rows one by one; syncing 500+ offline entries at once could hit serverless timeouts.
+   - *Future Fix:* Batch SQL upserts (e.g., Postgres `UNNEST` / multi-row `INSERT`) for fast bulk sync.
+
+5. **Auto-Sync on App Open & Resume (`visibilitychange`):**
+   - *Issue:* Currently syncs on save, reconnect, or manual tap—not automatically when opening the app or switching back to it.
+   - *Future Fix:* Trigger background sync on mount and `visibilitychange` so multi-phone setups stay fresh automatically.
+
+6. **Google Play Store Distribution (TWA):**
+   - *Issue:* Many shopkeepers trust and search the Play Store rather than opening a browser link.
+   - *Future Fix:* Wrap the PWA as a Trusted Web Activity (TWA) with PNG icons and publish **MeraMunim** on the Google Play Store.
+
+7. **Monetization Strategy (Post-Adoption):**
+   - *Rule:* Core Udhaar must remain **100% free** to compete with Khatabook.
+   - *Future Revenue:* Charge for high-value upgrades as shops grow—**Multi-Staff Permissions** (staff can add entries but cannot delete), **GST Billing / Inventory**, **Automated SMS Reminders**, or **Lending / Payment Partnerships**.
