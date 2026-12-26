@@ -119,30 +119,17 @@ export function mapRemoteUdhaar(row: RemoteUdhaarRow): UdhaarEntryRecord {
   };
 }
 
-async function postJson<T>(url: string, payload: unknown, timeoutMs = 15000): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
-    if (!res.ok) {
-      throw new Error(data.error || `Request failed (${res.status})`);
-    }
-    return data;
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Sync timed out. Please check your internet and try again.');
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
+async function postJson<T>(url: string, payload: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
   }
+  return data;
 }
 
 export const apiClient = {
