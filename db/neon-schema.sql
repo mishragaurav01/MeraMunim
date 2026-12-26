@@ -1,5 +1,5 @@
--- ShopLens Neon PostgreSQL Schema (V1.1)
--- Run this once in your Neon SQL Editor to initialize cloud sync tables.
+-- ShopLens Neon PostgreSQL Schema (V2.0 — Udhaar-First)
+-- Run via `npm run db:migrate` to initialize or upgrade cloud sync tables.
 
 CREATE TABLE IF NOT EXISTS shops (
   id UUID PRIMARY KEY,
@@ -47,3 +47,33 @@ CREATE TABLE IF NOT EXISTS expenses (
 
 CREATE INDEX IF NOT EXISTS idx_expenses_shop_date ON expenses(shop_code, expense_date);
 CREATE INDEX IF NOT EXISTS idx_expenses_shop_sync ON expenses(shop_code, server_updated_at);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id UUID PRIMARY KEY,
+  shop_code TEXT NOT NULL REFERENCES shops(shop_code) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  server_updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_customers_shop_sync ON customers(shop_code, server_updated_at);
+
+CREATE TABLE IF NOT EXISTS udhaar_entries (
+  id UUID PRIMARY KEY,
+  shop_code TEXT NOT NULL REFERENCES shops(shop_code) ON DELETE CASCADE,
+  customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('gave', 'got')),
+  amount INTEGER NOT NULL CHECK (amount >= 0),
+  entry_date DATE NOT NULL,
+  note TEXT,
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  server_updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_udhaar_shop_customer ON udhaar_entries(shop_code, customer_id);
+CREATE INDEX IF NOT EXISTS idx_udhaar_shop_sync ON udhaar_entries(shop_code, server_updated_at);

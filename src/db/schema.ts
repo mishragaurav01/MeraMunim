@@ -23,6 +23,8 @@ export const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'UPI', 'Other'];
 
 export type SyncStatus = 'pending' | 'synced';
 
+export type AppLanguage = 'hi' | 'en';
+
 export interface ShopSettings {
   id: string;
   shopCode: string;
@@ -30,7 +32,35 @@ export interface ShopSettings {
   shopName: string;
   ownerName?: string;
   currency: 'INR';
+  language?: AppLanguage;
   lastSyncedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerRecord {
+  id: string;
+  shopCode: string;
+  name: string;
+  phone?: string;
+  isDeleted: boolean;
+  syncStatus: SyncStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type UdhaarEntryType = 'gave' | 'got';
+
+export interface UdhaarEntryRecord {
+  id: string;
+  shopCode: string;
+  customerId: string;
+  type: UdhaarEntryType; // 'gave' = उधार दिया (due increases), 'got' = पैसा मिला (due decreases)
+  amount: number; // Whole rupees >= 0
+  entryDate: string; // YYYY-MM-DD in local time
+  note?: string;
+  isDeleted: boolean;
+  syncStatus: SyncStatus;
   createdAt: string;
   updatedAt: string;
 }

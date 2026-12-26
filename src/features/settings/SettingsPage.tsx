@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../../app/providers/AppProvider';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { BottomSheet } from '../../components/shared/BottomSheet';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { SyncStatusPill } from '../../components/shared/SyncStatusPill';
@@ -15,7 +15,8 @@ import {
 } from '../../services/backup.service';
 
 export function SettingsPage() {
-  const { shop, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const { shop, language, setLanguage, syncState, pendingCount, triggerSync, showToast } = useApp();
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   // Edit shop details state
@@ -129,15 +130,49 @@ export function SettingsPage() {
       <header className="flex items-center gap-sm">
         <Link
           to="/"
-          aria-label="Back to Dashboard"
+          aria-label={t.back}
           className="inline-flex items-center justify-center w-[48px] h-[48px] -ml-sm rounded-full text-on-surface hover:bg-surface-container-low"
         >
           <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
             arrow_back
           </span>
         </Link>
-        <h1 className="font-headline text-headline-lg text-on-surface">Settings</h1>
+        <h1 className="font-headline text-headline-lg text-on-surface">{t.navSettings}</h1>
       </header>
+
+      {/* Language Switch (Hindi / English) */}
+      <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
+        <div>
+          <h2 className="font-title text-title-md text-on-surface">{t.languageTitle}</h2>
+          <p className="font-body text-body-md text-on-surface-variant">{t.languageDesc}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-sm">
+          <button
+            type="button"
+            aria-pressed={language === 'hi'}
+            onClick={() => void setLanguage('hi')}
+            className={`min-h-[48px] px-md rounded-md font-label text-label-lg ${
+              language === 'hi'
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
+            }`}
+          >
+            हिन्दी (Hindi)
+          </button>
+          <button
+            type="button"
+            aria-pressed={language === 'en'}
+            onClick={() => void setLanguage('en')}
+            className={`min-h-[48px] px-md rounded-md font-label text-label-lg ${
+              language === 'en'
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
+            }`}
+          >
+            English
+          </button>
+        </div>
+      </section>
 
       {/* 1. Shop Details */}
       <section className="p-lg rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">

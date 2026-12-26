@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '../../app/providers/AppProvider';
 import type { ShopSettings } from '../../db/schema';
 
 interface ShopCreatedScreenProps {
@@ -7,6 +8,7 @@ interface ShopCreatedScreenProps {
 }
 
 export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -15,14 +17,13 @@ export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback ignored if clipboard blocked
+      // ignore
     }
   };
 
   const handleWhatsAppShare = () => {
-    const text = `ShopLens Shop Code for ${shop.shopName}: ${shop.shopCode}\nKeep this safe along with your 4-digit PIN to restore your shop on any phone.`;
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const text = `ShopLens Shop Code (${shop.shopName}): ${shop.shopCode}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -35,17 +36,13 @@ export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) 
         </div>
 
         <div className="flex flex-col gap-sm">
-          <h1 className="font-headline text-headline-lg text-on-surface">Your shop is ready!</h1>
-          <p className="font-body text-body-md text-on-surface-variant">
-            Save this Shop Code once on WhatsApp so you can easily restore{' '}
-            <strong className="text-on-surface">{shop.shopName}</strong> if you ever change your
-            phone.
-          </p>
+          <h1 className="font-headline text-headline-lg text-on-surface">{t.shopReadyTitle}</h1>
+          <p className="font-body text-body-md text-on-surface-variant">{t.shopReadyDesc}</p>
         </div>
 
         <div className="p-xl rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
           <span className="font-label text-label-sm text-on-surface-variant text-center">
-            YOUR SHOP CODE
+            {t.yourShopCode}
           </span>
           <div className="p-md rounded-md bg-surface-container-low border border-outline-variant text-center">
             <span className="font-mono text-mono-lg text-on-surface select-all">
@@ -60,7 +57,7 @@ export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) 
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               {copied ? 'check' : 'content_copy'}
             </span>
-            <span>{copied ? 'Shop Code Copied' : 'Copy Shop Code'}</span>
+            <span>{copied ? t.copiedCode : t.copyCode}</span>
           </button>
         </div>
       </main>
@@ -74,7 +71,7 @@ export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) 
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
             share
           </span>
-          <span>Save Shop Code to WhatsApp</span>
+          <span>{t.saveToWhatsApp}</span>
         </button>
 
         <button
@@ -82,7 +79,7 @@ export function ShopCreatedScreen({ shop, onContinue }: ShopCreatedScreenProps) 
           onClick={onContinue}
           className="w-full inline-flex items-center justify-center min-h-[52px] px-xl py-md rounded-md bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-lg hover:bg-surface-container-low"
         >
-          Go to Dashboard
+          {t.goToKhata}
         </button>
       </footer>
     </div>

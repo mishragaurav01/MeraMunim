@@ -1,5 +1,11 @@
 import { db } from '../db/database';
-import type { ExpenseRecord, SaleRecord, ShopSettings } from '../db/schema';
+import type {
+  CustomerRecord,
+  ExpenseRecord,
+  SaleRecord,
+  ShopSettings,
+  UdhaarEntryRecord,
+} from '../db/schema';
 
 export interface ShopLensBackup {
   app: 'ShopLens';
@@ -8,12 +14,16 @@ export interface ShopLensBackup {
   shop: ShopSettings;
   sales: SaleRecord[];
   expenses: ExpenseRecord[];
+  customers?: CustomerRecord[];
+  udhaarEntries?: UdhaarEntryRecord[];
 }
 
 export async function createBackupPayload(shop: ShopSettings): Promise<ShopLensBackup> {
-  const [sales, expenses] = await Promise.all([
+  const [sales, expenses, customers, udhaarEntries] = await Promise.all([
     db.sales.where('shopCode').equals(shop.shopCode).toArray(),
     db.expenses.where('shopCode').equals(shop.shopCode).toArray(),
+    db.customers.where('shopCode').equals(shop.shopCode).toArray(),
+    db.udhaarEntries.where('shopCode').equals(shop.shopCode).toArray(),
   ]);
 
   return {
@@ -23,6 +33,8 @@ export async function createBackupPayload(shop: ShopSettings): Promise<ShopLensB
     shop,
     sales,
     expenses,
+    customers,
+    udhaarEntries,
   };
 }
 
@@ -120,21 +132,41 @@ export function parseAndValidateBackup(rawJson: string): ShopLensBackup {
 }
 
 export async function applyBackupRestore(backup: ShopLensBackup): Promise<void> {
-  await db.transaction('rw', db.shopSettings, db.sales, db.expenses, async () => {
-    await db.shopSettings.clear();
-    await db.sales.clear();
-    await db.expenses.clear();
+  await db.transaction(
+    'rw',
+    db.shopSettings,
+    db.sales,
+    db.expenses,
+    db.customers,
+    db.udhaarEntries,
+    async () => {
+      await db.shopSettings.clear();
+      await db.sales.clear();
+      await db.expenses.clear();
+      await db.customers.clear();
+      await db.udhaarEntries.clear();
 
-    await db.shopSettings.put(backup.shop);
-    if (backup.sales.length > 0) {
-      await db.sales.bulkPut(
-        backup.sales.map((s) => ({ ...s, syncStatus: 'pending' as const })),
-      );
-    }
-    if (backup.expenses.length > 0) {
-      await db.expenses.bulkPut(
-        backup.expenses.map((e) => ({ ...e, syncStatus: 'pending' as const })),
-      );
-    }
-  });
+      await db.shopSettings.put(backup.shop);
+      if (backup.sales.length > 0) {
+        await db.sales.bulkPut(
+          backup.sales.map((s) => ({ ...s, syncStatus: 'pending' as const })),
+        );
+      }
+      if (backup.expenses.length > 0) {
+        await db.expenses.bulkPut(
+          backup.expenses.map((e) => ({ ...e, syncStatus: 'pending' as const })),
+        );
+      }
+      if (backup.customers && backup.customers.length > 0) {
+        await db.customers.bulkPut(
+          backup.customers.map((c) => ({ ...c, syncStatus: 'pending' as const })),
+        );
+      }
+      if (backup.udhaarEntries && backup.udhaarEntries.length > 0) {
+        await db.udhaarEntries.bulkPut(
+          backup.udhaarEntries.map((u) => ({ ...u, syncStatus: 'pending' as const })),
+        );
+      }
+    },
+  );
 }

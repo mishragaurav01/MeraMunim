@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useApp, useT } from '../../app/providers/AppProvider';
 import { shopRepo } from '../../db/repositories/shop.repo';
 import type { ShopSettings } from '../../db/schema';
 import { apiClient } from '../../lib/api';
@@ -10,6 +11,9 @@ interface CreateShopScreenProps {
 }
 
 export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
+  const { language } = useApp();
+  const t = useT();
+
   const [shopName, setShopName] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [pin, setPin] = useState('');
@@ -23,11 +27,11 @@ export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
 
     const trimmedName = shopName.trim();
     if (!trimmedName) {
-      setError('Please enter your shop name.');
+      setError('कृपया दुकान का नाम लिखें / Please enter your shop name.');
       return;
     }
     if (!/^\d{4}$/.test(pin)) {
-      setError('Please enter a 4-digit PIN (numbers only).');
+      setError('कृपया 4 अंकों का पिन डालें / Please enter a 4-digit PIN.');
       return;
     }
 
@@ -44,20 +48,20 @@ export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
         shopName: trimmedName,
         ownerName: ownerName.trim() || undefined,
         currency: 'INR',
+        language,
         createdAt: now,
         updatedAt: now,
       };
 
       await shopRepo.save(newShop);
 
-      // Register in Neon in background if online; offline creation still succeeds seamlessly
       if (navigator.onLine) {
         apiClient.createShop(newShop).catch(() => {});
       }
 
       onCreated(newShop);
     } catch {
-      setError('Could not save shop details. Please try again.');
+      setError('सेव नहीं हो सका, दोबारा कोशिश करें / Could not save shop details.');
     } finally {
       setIsSubmitting(false);
     }
@@ -70,51 +74,43 @@ export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
           <button
             type="button"
             onClick={onBack}
-            aria-label="Go back"
+            aria-label={t.back}
             className="inline-flex items-center justify-center w-[48px] h-[48px] -ml-sm rounded-full text-on-surface-variant hover:bg-surface-container-low"
           >
             <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
               arrow_back
             </span>
           </button>
-          <h1 className="font-headline text-headline-lg text-on-surface">Create New Shop</h1>
+          <h1 className="font-headline text-headline-lg text-on-surface">{t.createShopTitle}</h1>
         </header>
-
-        <p className="font-body text-body-md text-on-surface-variant mb-2xl">
-          Set up your shop in under a minute. Your information stays on your phone and backs up
-          safely.
-        </p>
 
         <form id="create-shop-form" className="flex flex-col gap-xl" onSubmit={handleSubmit}>
           <label className="flex flex-col gap-xs w-full">
-            <span className="font-label text-label-md text-on-surface">Shop Name *</span>
+            <span className="font-label text-label-md text-on-surface">{t.shopNameLabel}</span>
             <input
               type="text"
               value={shopName}
               onChange={(e) => setShopName(e.target.value)}
-              placeholder="e.g., Mahalaxmi Garments"
+              placeholder={t.shopNamePlaceholder}
               required
               className="w-full min-h-[52px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
-            <span className="font-label text-label-sm text-on-surface-variant">
-              Shown at the top of your dashboard
-            </span>
           </label>
 
           <label className="flex flex-col gap-xs w-full">
-            <span className="font-label text-label-md text-on-surface">Owner Name (Optional)</span>
+            <span className="font-label text-label-md text-on-surface">{t.ownerNameLabel}</span>
             <input
               type="text"
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
-              placeholder="e.g., Rajesh Sharma"
+              placeholder={t.ownerNamePlaceholder}
               className="w-full min-h-[52px] px-lg py-md rounded-md bg-surface-container-lowest border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
           </label>
 
           <div className="flex flex-col gap-xs w-full">
             <label htmlFor="pin-input" className="font-label text-label-md text-on-surface">
-              4-Digit PIN *
+              {t.pinLabel}
             </label>
             <div className="relative flex items-center">
               <input
@@ -129,7 +125,7 @@ export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
               />
               <button
                 type="button"
-                aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                aria-label="Show PIN"
                 onClick={() => setShowPin((v) => !v)}
                 className="absolute right-xs inline-flex items-center justify-center w-[48px] h-[48px] rounded-md text-on-surface-variant hover:text-on-surface"
               >
@@ -138,9 +134,7 @@ export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
                 </span>
               </button>
             </div>
-            <span className="font-label text-label-sm text-on-surface-variant">
-              Used to restore your shop on a new phone
-            </span>
+            <span className="font-label text-label-sm text-on-surface-variant">{t.pinHelper}</span>
           </div>
 
           {error && (
@@ -164,7 +158,7 @@ export function CreateShopScreen({ onBack, onCreated }: CreateShopScreenProps) {
           disabled={isSubmitting}
           className="w-full inline-flex items-center justify-center min-h-[52px] px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:opacity-95 disabled:opacity-60"
         >
-          {isSubmitting ? 'Creating Shop...' : 'Create Shop'}
+          {isSubmitting ? t.saving : t.createShopBtn}
         </button>
       </footer>
     </div>

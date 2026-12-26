@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: 'home' },
-  { to: '/sales', label: 'Sales', icon: 'payments' },
-  { to: '/expenses', label: 'Expenses', icon: 'receipt_long' },
-  { to: '/reports', label: 'Reports', icon: 'bar_chart' },
-] as const;
+import { useT } from '../providers/AppProvider';
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const t = useT();
+
+  const navItems = [
+    { to: '/', label: t.navUdhaar, icon: 'menu_book', end: true },
+    { to: '/hisab', label: t.navHisab, icon: 'calculate', end: false },
+    { to: '/settings', label: t.navSettings, icon: 'settings', end: false },
+  ] as const;
+
   return (
     <div className="min-h-screen w-full max-w-[430px] mx-auto flex flex-col pb-[88px] bg-background">
       {children}
@@ -17,12 +19,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Main navigation"
         className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-surface-container-lowest border-t border-outline-variant z-20"
       >
-        <div className="grid grid-cols-4 h-[72px]">
-          {NAV_ITEMS.map((item) => (
+        <div className="grid grid-cols-3 h-[72px]">
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/'}
+              end={item.end}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-xs min-h-[48px] transition-colors duration-state-change ${
                   isActive

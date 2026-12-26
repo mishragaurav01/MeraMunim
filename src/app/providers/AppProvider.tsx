@@ -1,14 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
-import type { ShopSettings } from '../../db/schema';
+import { shopRepo } from '../../db/repositories/shop.repo';
+import type { AppLanguage, ShopSettings } from '../../db/schema';
+import { getTranslations } from '../../i18n/translations';
 import { syncService } from '../../services/sync.service';
 import { ToastContainer, type ToastMessage } from '../../components/shared/Toast';
 
 export type SyncVisualState = 'synced' | 'offline' | 'pending' | 'syncing' | 'error';
 
+const LANG_STORAGE_KEY = 'shoplens_lang';
+
 interface AppContextValue {
-  shop: ShopSettings | null | undefined; // undefined = loading, null = not onboarded
+  shop: ShopSettings | null | undefined;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => Promise<void>;
   isOnline: boolean;
   syncState: SyncVisualState;
   pendingCount: number;
@@ -23,6 +29,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const rows = await db.shopSettings.toArray();
     return rows[0] ?? null;
   }, []);
+
+  const [fallbackLang, setFallbackLang] = useState<AppLanguage>(() => {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(LANG_STORAGE_KEY) : null;
+    return saved === 'en' ? 'en' : 'hi';
+  });
+
+  const language: AppLanguage = shopRow?.language ?? fallbackLang;
+
+  const setLanguage = useCallback(
+    async (lang: AppLanguage) => {
+      setFallbackLang(lang);
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, lang);
+      } catch {
+        // ignore storage errors
+      }
+      if (shopRow) {
+        await shopRepo.updateDetails(shopRow.id, { language: lang });
+      }
+    },
+    [shopRow],
+  );
 
   const pendingCount =
     useLiveQuery(async () => {
@@ -45,7 +73,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, 3200);
   }, []);
 
-  // Request persistent storage on Android Chrome so IndexedDB isn't evicted silently
   useEffect(() => {
     if (navigator.storage?.persist) {
       navigator.storage.persist().catch(() => {});
@@ -72,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     const handleOffline = () => {
       setIsOnline(false);
-      showToast("You're offline. Your information is saved on this phone.", 'info');
+      showToast(getTranslations(language).offlineToast, 'info');
     };
 
     window.addEventListener('online', handleOnline);
@@ -81,7 +108,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [triggerSync, showToast]);
+  }, [triggerSync, showToast, language]);
 
   const syncState: SyncVisualState = !isOnline
     ? 'offline'
@@ -97,6 +124,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         shop: shopRow,
+        language,
+        setLanguage,
         isOnline,
         syncState,
         pendingCount,
@@ -114,4 +143,9 @@ export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
+}
+
+export function useT() {
+  const { language } = useApp();
+  return getTranslations(language);
 }

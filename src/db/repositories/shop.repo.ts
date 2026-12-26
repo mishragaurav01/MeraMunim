@@ -13,7 +13,7 @@ export const shopRepo = {
 
   async updateDetails(
     id: string,
-    updates: Partial<Pick<ShopSettings, 'shopName' | 'ownerName' | 'lastSyncedAt'>>,
+    updates: Partial<Pick<ShopSettings, 'shopName' | 'ownerName' | 'language' | 'lastSyncedAt'>>,
   ): Promise<void> {
     await db.shopSettings.update(id, {
       ...updates,
@@ -22,10 +22,20 @@ export const shopRepo = {
   },
 
   async clearAll(): Promise<void> {
-    await db.transaction('rw', db.shopSettings, db.sales, db.expenses, async () => {
-      await db.shopSettings.clear();
-      await db.sales.clear();
-      await db.expenses.clear();
-    });
+    await db.transaction(
+      'rw',
+      db.shopSettings,
+      db.sales,
+      db.expenses,
+      db.customers,
+      db.udhaarEntries,
+      async () => {
+        await db.shopSettings.clear();
+        await db.sales.clear();
+        await db.expenses.clear();
+        await db.customers.clear();
+        await db.udhaarEntries.clear();
+      },
+    );
   },
 };

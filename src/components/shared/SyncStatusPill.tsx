@@ -1,4 +1,4 @@
-import type { SyncVisualState } from '../../app/providers/AppProvider';
+import { useT, type SyncVisualState } from '../../app/providers/AppProvider';
 
 interface SyncStatusPillProps {
   state: SyncVisualState;
@@ -7,33 +7,32 @@ interface SyncStatusPillProps {
 }
 
 export function SyncStatusPill({ state, pendingCount, onClick }: SyncStatusPillProps) {
-  const config: Record<
-    SyncVisualState,
-    { icon: string; label: string; classes: string }
-  > = {
+  const t = useT();
+
+  const config: Record<SyncVisualState, { icon: string; label: string; classes: string }> = {
     synced: {
       icon: 'cloud_done',
-      label: 'Synced ✓',
+      label: t.syncSynced,
       classes: 'bg-success-container text-on-success-container',
     },
     offline: {
       icon: 'cloud_off',
-      label: 'Offline · Saved on phone',
+      label: t.syncOffline,
       classes: 'bg-offline-container text-on-offline-container',
     },
     pending: {
       icon: 'schedule',
-      label: `${pendingCount} waiting to sync`,
+      label: t.syncPending(pendingCount),
       classes: 'bg-warning-container text-on-warning-container',
     },
     syncing: {
       icon: 'sync',
-      label: 'Syncing...',
+      label: t.syncing,
       classes: 'bg-primary-container text-on-primary-container',
     },
     error: {
       icon: 'error_outline',
-      label: 'Sync failed · Tap to retry',
+      label: t.syncFailed,
       classes: 'bg-error-container text-on-error-container',
     },
   };

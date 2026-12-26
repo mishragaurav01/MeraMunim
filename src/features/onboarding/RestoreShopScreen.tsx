@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useT } from '../../app/providers/AppProvider';
 import { syncService } from '../../services/sync.service';
 import { hashPin, normalizeShopCode } from '../../utils/crypto';
 
@@ -8,6 +9,7 @@ interface RestoreShopScreenProps {
 }
 
 export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps) {
+  const t = useT();
   const [shopCode, setShopCode] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -20,15 +22,15 @@ export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps
 
     const normalized = normalizeShopCode(shopCode);
     if (!normalized) {
-      setError('Please enter your Shop Code.');
+      setError('कृपया Shop Code डालें / Please enter your Shop Code.');
       return;
     }
     if (!/^\d{4}$/.test(pin)) {
-      setError('Please enter your 4-digit PIN.');
+      setError('कृपया 4 अंकों का पिन डालें / Please enter your 4-digit PIN.');
       return;
     }
     if (!navigator.onLine) {
-      setError('Internet connection is required to restore your shop from the cloud.');
+      setError('दुकान वापस लाने के लिए इंटरनेट चालू करें / Internet is required to restore.');
       return;
     }
 
@@ -38,7 +40,7 @@ export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps
       await syncService.restoreShopFromCloud(normalized, pinHash);
       onRestored();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to restore shop. Please try again.');
+      setError(err instanceof Error ? err.message : 'Unable to restore shop.');
     } finally {
       setIsLoading(false);
     }
@@ -51,23 +53,19 @@ export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps
           <button
             type="button"
             onClick={onBack}
-            aria-label="Go back"
+            aria-label={t.back}
             className="inline-flex items-center justify-center w-[48px] h-[48px] -ml-sm rounded-full text-on-surface-variant hover:bg-surface-container-low"
           >
             <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
               arrow_back
             </span>
           </button>
-          <h1 className="font-headline text-headline-lg text-on-surface">Restore Existing Shop</h1>
+          <h1 className="font-headline text-headline-lg text-on-surface">{t.restoreShopTitle}</h1>
         </header>
-
-        <p className="font-body text-body-md text-on-surface-variant mb-2xl">
-          Enter your Shop Code and 4-digit PIN to bring back all your saved sales and expenses.
-        </p>
 
         <form id="restore-shop-form" className="flex flex-col gap-xl" onSubmit={handleSubmit}>
           <label className="flex flex-col gap-xs w-full">
-            <span className="font-label text-label-md text-on-surface">Shop Code *</span>
+            <span className="font-label text-label-md text-on-surface">{t.shopCodeLabel}</span>
             <input
               type="text"
               value={shopCode}
@@ -80,7 +78,7 @@ export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps
 
           <div className="flex flex-col gap-xs w-full">
             <label htmlFor="restore-pin" className="font-label text-label-md text-on-surface">
-              4-Digit PIN *
+              {t.pinLabel}
             </label>
             <div className="relative flex items-center">
               <input
@@ -95,7 +93,7 @@ export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps
               />
               <button
                 type="button"
-                aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                aria-label="Show PIN"
                 onClick={() => setShowPin((v) => !v)}
                 className="absolute right-xs inline-flex items-center justify-center w-[48px] h-[48px] rounded-md text-on-surface-variant hover:text-on-surface"
               >
@@ -127,7 +125,7 @@ export function RestoreShopScreen({ onBack, onRestored }: RestoreShopScreenProps
           disabled={isLoading}
           className="w-full inline-flex items-center justify-center min-h-[52px] px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:opacity-95 disabled:opacity-60"
         >
-          {isLoading ? 'Restoring Shop...' : 'Restore Shop'}
+          {isLoading ? t.saving : t.restoreShopBtn}
         </button>
       </footer>
     </div>

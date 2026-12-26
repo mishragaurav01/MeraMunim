@@ -20,7 +20,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const shopCode = String(auth.shop.shop_code);
 
-    const [sales, expenses, serverTimeRows] = await Promise.all([
+    const [sales, expenses, customers, udhaarEntries, serverTimeRows] = await Promise.all([
       sql`
         SELECT id, shop_code, TO_CHAR(business_date, 'YYYY-MM-DD') AS business_date,
                amount, payment_method, note, is_deleted, created_at, updated_at
@@ -32,6 +32,18 @@ export async function POST(request: Request): Promise<Response> {
                TO_CHAR(expense_date, 'YYYY-MM-DD') AS expense_date,
                description, is_deleted, created_at, updated_at
         FROM expenses
+        WHERE shop_code = ${shopCode}
+      `,
+      sql`
+        SELECT id, shop_code, name, phone, is_deleted, created_at, updated_at
+        FROM customers
+        WHERE shop_code = ${shopCode}
+      `,
+      sql`
+        SELECT id, shop_code, customer_id, type, amount,
+               TO_CHAR(entry_date, 'YYYY-MM-DD') AS entry_date,
+               note, is_deleted, created_at, updated_at
+        FROM udhaar_entries
         WHERE shop_code = ${shopCode}
       `,
       sql`SELECT NOW() AS server_time`,
@@ -49,6 +61,8 @@ export async function POST(request: Request): Promise<Response> {
       },
       sales,
       expenses,
+      customers,
+      udhaarEntries,
       serverTime: (serverTimeRows as Record<string, unknown>[])[0]?.server_time,
     });
   } catch (err) {

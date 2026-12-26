@@ -1,10 +1,10 @@
 # Product Requirements Document (PRD)
-# ShopLens – Offline-First Business Tracking App
+# ShopLens – Offline-First Udhaar & Shop Tracking App
 
-**Version:** 1.1  
+**Version:** 2.0  
 **Product:** ShopLens  
 **Platform:** Mobile-first Progressive Web App (PWA)  
-**Primary Market:** Local retail shops, initially a clothing shop  
+**Primary Market:** Local retail shops in India (Hindi-first for UP & regional markets)  
 **Currency:** INR (₹) — whole rupees only (no decimals)  
 **Development Approach:** MVP-first, phased implementation
 
@@ -12,11 +12,9 @@
 
 ## 1. Product Overview
 
-ShopLens is a lightweight, offline-first mobile application designed to help local shop owners track their daily business performance.
+ShopLens is a lightweight, offline-first mobile application designed to help local shop owners track their **customer Udhaar (credit)** effortlessly—replacing paper notebooks that get lost or torn—while also keeping optional daily sales, expense, and report tools tucked neatly in the background.
 
-The application allows shop owners to record daily sales, track individual expenses, and understand their business performance through a simple dashboard and reports.
-
-The application should be extremely easy to use, even for people with limited technical knowledge.
+The application defaults to **simple everyday Hindi (हिन्दी)** with a 1-tap English toggle, so local shop owners in regions like UP never struggle with English or technical jargon.
 
 ### Product Vision
 
@@ -49,9 +47,21 @@ The application must be designed around the shop owner's daily routine, not arou
 
 ---
 
-## 3. V1 Functional Scope
+## 3. Functional Scope (V2: Udhaar-First)
 
-The application will have four primary modules.
+### Primary Module: Udhaar Khata (Home)
+
+The main screen is the **Udhaar Khata** so the shopkeeper can record or check customer credit in seconds:
+
+- **Total Udhaar Due (`कुल लेना है`):** Shows total money owed by all customers.
+- **Customer Search & List:** Search by customer name, sorted by highest due or recent activity.
+- **3-Second Quick-Add Udhaar:** Pick an existing customer or type a new customer name (+ optional phone), choose **उधार दिया (Gave)** or **पैसा मिला (Got)**, enter whole-rupee amount + optional note, and save.
+- **Customer Ledger:** View all date-wise entries for a customer, edit/delete entries (with confirmation), and send a **1-tap WhatsApp payment reminder**.
+- **Zero-Loss Cloud Sync:** Every customer and Udhaar entry saves locally to IndexedDB first and syncs to Neon Postgres automatically.
+
+### Secondary Modules: अन्य हिसाब (Sales, Expenses & Reports)
+
+Daily Sales, Individual Expenses, and Reports remain available under a secondary **अन्य हिसाब (Other Hisab)** tab so they never clutter the primary Udhaar workflow.
 
 ### Module 1: Dashboard
 
@@ -167,20 +177,11 @@ This must NOT be labelled as net profit because the application does not account
 
 ## 4. Application Navigation
 
-Use a simple mobile navigation structure.
+Use a minimal 3-tab mobile bottom navigation:
 
-Recommended bottom navigation:
-
-1. Home
-2. Sales
-3. Expenses
-4. Reports
-
-Settings should be accessible from the dashboard.
-
-Keep the primary actions prominent and easy to access.
-
-Avoid complicated navigation hierarchies.
+1. **उधार (Udhaar)** — Home screen (Total due, customer search, quick-add Udhaar)
+2. **अन्य हिसाब (Other Hisab)** — Hub for Sales, Expenses, and Reports
+3. **सेटिंग्स (Settings)** — Language switch (हिन्दी / English), Shop Code, Cloud Sync, Backup & Restore
 
 ---
 
@@ -474,7 +475,7 @@ Do not implement the following:
 - Inventory management.
 - Product catalogue.
 - Billing and invoice generation.
-- Customer management & credit (Udhar).
+- Customer management (non-credit CRM) & GST invoicing.
 - Staff management.
 - Supplier management.
 - Refunds or negative amount entries.

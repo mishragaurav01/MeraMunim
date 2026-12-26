@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './app/layouts/AppShell';
 import { AppProvider, useApp } from './app/providers/AppProvider';
-import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ExpensesPage } from './features/expenses/ExpensesPage';
+import { OtherHisabPage } from './features/hisab/OtherHisabPage';
 import { OnboardingFlow } from './features/onboarding/OnboardingFlow';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { SalesPage } from './features/sales/SalesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { CustomerLedgerPage } from './features/udhaar/CustomerLedgerPage';
+import { UdhaarHomePage } from './features/udhaar/UdhaarHomePage';
 
 function AppRoutes() {
   const { shop } = useApp();
@@ -20,7 +22,7 @@ function AppRoutes() {
           <span className="material-symbols-outlined text-[32px] text-primary animate-spin">
             sync
           </span>
-          <span className="font-label text-label-md">Loading ShopLens...</span>
+          <span className="font-label text-label-md">ShopLens...</span>
         </div>
       </div>
     );
@@ -39,7 +41,16 @@ function AppRoutes() {
         path="/"
         element={
           <AppShell>
-            <DashboardPage />
+            <UdhaarHomePage />
+          </AppShell>
+        }
+      />
+      <Route path="/udhaar/:customerId" element={<CustomerLedgerPage />} />
+      <Route
+        path="/hisab"
+        element={
+          <AppShell>
+            <OtherHisabPage />
           </AppShell>
         }
       />
@@ -67,7 +78,14 @@ function AppRoutes() {
           </AppShell>
         }
       />
-      <Route path="/settings" element={<SettingsPage />} />
+      <Route
+        path="/settings"
+        element={
+          <AppShell>
+            <SettingsPage />
+          </AppShell>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

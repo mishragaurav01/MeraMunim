@@ -1,10 +1,18 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { ExpenseRecord, SaleRecord, ShopSettings } from './schema';
+import type {
+  CustomerRecord,
+  ExpenseRecord,
+  SaleRecord,
+  ShopSettings,
+  UdhaarEntryRecord,
+} from './schema';
 
 class ShopLensDB extends Dexie {
   shopSettings!: EntityTable<ShopSettings, 'id'>;
   sales!: EntityTable<SaleRecord, 'id'>;
   expenses!: EntityTable<ExpenseRecord, 'id'>;
+  customers!: EntityTable<CustomerRecord, 'id'>;
+  udhaarEntries!: EntityTable<UdhaarEntryRecord, 'id'>;
 
   constructor() {
     super('ShopLensDB');
@@ -12,6 +20,14 @@ class ShopLensDB extends Dexie {
       shopSettings: 'id, &shopCode',
       sales: 'id, shopCode, businessDate, syncStatus, updatedAt, [shopCode+businessDate]',
       expenses: 'id, shopCode, expenseDate, category, syncStatus, updatedAt, [shopCode+expenseDate]',
+    });
+    this.version(2).stores({
+      shopSettings: 'id, &shopCode',
+      sales: 'id, shopCode, businessDate, syncStatus, updatedAt, [shopCode+businessDate]',
+      expenses: 'id, shopCode, expenseDate, category, syncStatus, updatedAt, [shopCode+expenseDate]',
+      customers: 'id, shopCode, name, syncStatus, updatedAt',
+      udhaarEntries:
+        'id, shopCode, customerId, entryDate, syncStatus, updatedAt, [shopCode+customerId]',
     });
   }
 }

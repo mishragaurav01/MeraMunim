@@ -1,4 +1,13 @@
-import type { ExpenseCategory, ExpenseRecord, PaymentMethod, SaleRecord, ShopSettings } from '../db/schema';
+import type {
+  CustomerRecord,
+  ExpenseCategory,
+  ExpenseRecord,
+  PaymentMethod,
+  SaleRecord,
+  ShopSettings,
+  UdhaarEntryRecord,
+  UdhaarEntryType,
+} from '../db/schema';
 
 interface RemoteSaleRow {
   id: string;
@@ -21,6 +30,29 @@ interface RemoteExpenseRow {
   payment_method: PaymentMethod;
   expense_date: string;
   description?: string | null;
+  is_deleted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RemoteCustomerRow {
+  id: string;
+  shop_code: string;
+  name: string;
+  phone?: string | null;
+  is_deleted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RemoteUdhaarRow {
+  id: string;
+  shop_code: string;
+  customer_id: string;
+  type: UdhaarEntryType;
+  amount: number;
+  entry_date: string;
+  note?: string | null;
   is_deleted: boolean;
   created_at: string;
   updated_at: string;
@@ -51,6 +83,35 @@ export function mapRemoteExpense(row: RemoteExpenseRow): ExpenseRecord {
     paymentMethod: row.payment_method,
     expenseDate: row.expense_date,
     description: row.description ?? undefined,
+    isDeleted: Boolean(row.is_deleted),
+    syncStatus: 'synced',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapRemoteCustomer(row: RemoteCustomerRow): CustomerRecord {
+  return {
+    id: row.id,
+    shopCode: row.shop_code,
+    name: row.name,
+    phone: row.phone ?? undefined,
+    isDeleted: Boolean(row.is_deleted),
+    syncStatus: 'synced',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapRemoteUdhaar(row: RemoteUdhaarRow): UdhaarEntryRecord {
+  return {
+    id: row.id,
+    shopCode: row.shop_code,
+    customerId: row.customer_id,
+    type: row.type,
+    amount: Number(row.amount),
+    entryDate: row.entry_date,
+    note: row.note ?? undefined,
     isDeleted: Boolean(row.is_deleted),
     syncStatus: 'synced',
     createdAt: row.created_at,
@@ -95,6 +156,8 @@ export const apiClient = {
       };
       sales: RemoteSaleRow[];
       expenses: RemoteExpenseRow[];
+      customers?: RemoteCustomerRow[];
+      udhaarEntries?: RemoteUdhaarRow[];
       serverTime: string;
     }>('/api/shop/verify', { shopCode, pinHash });
 
@@ -102,6 +165,8 @@ export const apiClient = {
       shop: data.shop,
       sales: data.sales.map(mapRemoteSale),
       expenses: data.expenses.map(mapRemoteExpense),
+      customers: (data.customers ?? []).map(mapRemoteCustomer),
+      udhaarEntries: (data.udhaarEntries ?? []).map(mapRemoteUdhaar),
       serverTime: data.serverTime,
     };
   },
@@ -113,20 +178,30 @@ export const apiClient = {
     shopDetails?: { shopName: string; ownerName?: string; updatedAt: string };
     sales: SaleRecord[];
     expenses: ExpenseRecord[];
+    customers: CustomerRecord[];
+    udhaarEntries: UdhaarEntryRecord[];
   }) {
     const data = await postJson<{
       syncedSaleIds: string[];
       syncedExpenseIds: string[];
+      syncedCustomerIds?: string[];
+      syncedUdhaarIds?: string[];
       remoteSales: RemoteSaleRow[];
       remoteExpenses: RemoteExpenseRow[];
+      remoteCustomers?: RemoteCustomerRow[];
+      remoteUdhaarEntries?: RemoteUdhaarRow[];
       serverTime: string;
     }>('/api/sync', payload);
 
     return {
       syncedSaleIds: data.syncedSaleIds,
       syncedExpenseIds: data.syncedExpenseIds,
+      syncedCustomerIds: data.syncedCustomerIds ?? [],
+      syncedUdhaarIds: data.syncedUdhaarIds ?? [],
       remoteSales: data.remoteSales.map(mapRemoteSale),
       remoteExpenses: data.remoteExpenses.map(mapRemoteExpense),
+      remoteCustomers: (data.remoteCustomers ?? []).map(mapRemoteCustomer),
+      remoteUdhaarEntries: (data.remoteUdhaarEntries ?? []).map(mapRemoteUdhaar),
       serverTime: data.serverTime,
     };
   },

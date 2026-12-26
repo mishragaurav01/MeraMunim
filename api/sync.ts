@@ -24,6 +24,27 @@ interface SyncExpensePayload {
   updatedAt: string;
 }
 
+interface SyncCustomerPayload {
+  id: string;
+  name: string;
+  phone?: string;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface SyncUdhaarPayload {
+  id: string;
+  customerId: string;
+  type: 'gave' | 'got';
+  amount: number;
+  entryDate: string;
+  note?: string;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface SyncRequestBody {
   shopCode: string;
   pinHash: string;
@@ -35,6 +56,8 @@ interface SyncRequestBody {
   };
   sales?: SyncSalePayload[];
   expenses?: SyncExpensePayload[];
+  customers?: SyncCustomerPayload[];
+  udhaarEntries?: SyncUdhaarPayload[];
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -101,29 +124,80 @@ export async function POST(request: Request): Promise<Response> {
       syncedExpenseIds.push(e.id);
     }
 
+    const syncedCustomerIds: string[] = [];
+    for (const c of body.customers ?? []) {
+      await sql`
+        INSERT INTO customers (id, shop_code, name, phone, is_deleted, created_at, updated_at, server_updated_at)
+        VALUES (${c.id}, ${shopCode}, ${c.name}, ${c.phone || null}, ${Boolean(c.isDeleted)}, ${c.createdAt}::timestamptz, ${c.updatedAt}::timestamptz, NOW())
+        ON CONFLICT (id) DO UPDATE SET
+          name = EXCLUDED.name,
+          phone = EXCLUDED.phone,
+          is_deleted = EXCLUDED.is_deleted,
+          updated_at = EXCLUDED.updated_at,
+          server_updated_at = NOW()
+        WHERE customers.shop_code = ${shopCode} AND customers.updated_at <= EXCLUDED.updated_at
+      `;
+      syncedCustomerIds.push(c.id);
+    }
+
+    const syncedUdhaarIds: string[] = [];
+    for (const u of body.udhaarEntries ?? []) {
+      await sql`
+        INSERT INTO udhaar_entries (id, shop_code, customer_id, type, amount, entry_date, note, is_deleted, created_at, updated_at, server_updated_at)
+        VALUES (${u.id}, ${shopCode}, ${u.customerId}, ${u.type}, ${Math.max(0, Math.round(u.amount))}, ${u.entryDate}::date, ${u.note || null}, ${Boolean(u.isDeleted)}, ${u.createdAt}::timestamptz, ${u.updatedAt}::timestamptz, NOW())
+        ON CONFLICT (id) DO UPDATE SET
+          type = EXCLUDED.type,
+          amount = EXCLUDED.amount,
+          entry_date = EXCLUDED.entry_date,
+          note = EXCLUDED.note,
+          is_deleted = EXCLUDED.is_deleted,
+          updated_at = EXCLUDED.updated_at,
+          server_updated_at = NOW()
+        WHERE udhaar_entries.shop_code = ${shopCode} AND udhaar_entries.updated_at <= EXCLUDED.updated_at
+      `;
+      syncedUdhaarIds.push(u.id);
+    }
+
     const since = body.lastSyncedAt || '1970-01-01T00:00:00.000Z';
-    const [remoteSales, remoteExpenses, serverTimeRows] = await Promise.all([
-      sql`
-        SELECT id, shop_code, TO_CHAR(business_date, 'YYYY-MM-DD') AS business_date,
-               amount, payment_method, note, is_deleted, created_at, updated_at
-        FROM sales
-        WHERE shop_code = ${shopCode} AND server_updated_at > ${since}::timestamptz
-      `,
-      sql`
-        SELECT id, shop_code, title, amount, category, payment_method,
-               TO_CHAR(expense_date, 'YYYY-MM-DD') AS expense_date,
-               description, is_deleted, created_at, updated_at
-        FROM expenses
-        WHERE shop_code = ${shopCode} AND server_updated_at > ${since}::timestamptz
-      `,
-      sql`SELECT NOW() AS server_time`,
-    ]);
+    const [remoteSales, remoteExpenses, remoteCustomers, remoteUdhaarEntries, serverTimeRows] =
+      await Promise.all([
+        sql`
+          SELECT id, shop_code, TO_CHAR(business_date, 'YYYY-MM-DD') AS business_date,
+                 amount, payment_method, note, is_deleted, created_at, updated_at
+          FROM sales
+          WHERE shop_code = ${shopCode} AND server_updated_at > ${since}::timestamptz
+        `,
+        sql`
+          SELECT id, shop_code, title, amount, category, payment_method,
+                 TO_CHAR(expense_date, 'YYYY-MM-DD') AS expense_date,
+                 description, is_deleted, created_at, updated_at
+          FROM expenses
+          WHERE shop_code = ${shopCode} AND server_updated_at > ${since}::timestamptz
+        `,
+        sql`
+          SELECT id, shop_code, name, phone, is_deleted, created_at, updated_at
+          FROM customers
+          WHERE shop_code = ${shopCode} AND server_updated_at > ${since}::timestamptz
+        `,
+        sql`
+          SELECT id, shop_code, customer_id, type, amount,
+                 TO_CHAR(entry_date, 'YYYY-MM-DD') AS entry_date,
+                 note, is_deleted, created_at, updated_at
+          FROM udhaar_entries
+          WHERE shop_code = ${shopCode} AND server_updated_at > ${since}::timestamptz
+        `,
+        sql`SELECT NOW() AS server_time`,
+      ]);
 
     return jsonResponse({
       syncedSaleIds,
       syncedExpenseIds,
+      syncedCustomerIds,
+      syncedUdhaarIds,
       remoteSales,
       remoteExpenses,
+      remoteCustomers,
+      remoteUdhaarEntries,
       serverTime: (serverTimeRows as Record<string, unknown>[])[0]?.server_time,
     });
   } catch (err) {
